@@ -56,15 +56,16 @@ body.terminal-mode,body.reading-mode{background:#111;padding:clamp(12px,4vw,48px
 
 .editorial-flow .source-credit{font-size:12px;color:#777771;margin-top:36px}.editorial-flow .source-credit a{color:inherit;text-decoration:none}.editorial-flow .source-credit a:hover{text-decoration:underline}
 
-/* Signal sharing — one consistent cover, archive teaser, and reading invitation */
-.note-link{grid-template-columns:minmax(0,1fr) minmax(145px,38%);align-items:start}
-.note-image{aspect-ratio:1200/630;border:1px solid #424742;border-radius:0;background:#080a09;object-fit:contain}
-.note-meta{letter-spacing:.01em}.note-copy .subtitle{color:var(--green);font-weight:650;margin:10px 0 8px}
-.note-teaser{font-size:13px;line-height:1.75;color:var(--muted);margin:0 0 15px;word-break:keep-all}
-.community-note{margin:42px 0 30px;border-top:3px solid #252725;border-bottom:1px solid var(--paper-rule);padding:26px 0 30px}
-.community-note .community-kicker{color:#516a46;font:700 12px/1.5 var(--mono);margin:0 0 12px;letter-spacing:.03em}
-.community-note h2{font-size:27px;line-height:1.4;letter-spacing:-.035em;margin:0 0 17px}
-.community-note p{margin:0 0 18px}.community-note .discussion{font-weight:650;color:#344e2e}
-.community-links{display:flex;flex-wrap:wrap;gap:10px}.community-links a{border:1px solid #343a32;padding:9px 12px;font-size:13px;line-height:1.5;font-weight:600}.community-links a:hover{background:#e9eee4}
-.editorial-photo img{aspect-ratio:1200/630}
-@media(max-width:600px){.note-link{grid-template-columns:1fr;gap:15px}.note-image{grid-row:1;width:100%;max-width:400px}.note-copy{grid-row:2}.note-teaser{font-size:12px}.note-copy .subtitle{font-size:14px}.community-note h2{font-size:24px}}
+
+/* Minimal reading layout — plain terminal list, white article, unobtrusive links. */
+.terminal-mode .note-row.text-only-note .note-link{display:block;padding:20px 0}
+.terminal-mode .note-copy h2{font-size:clamp(19px,3vw,25px);font-weight:650}
+.terminal-mode .note-copy .subtitle{font-size:14px;color:var(--muted);font-weight:400;margin:8px 0 12px}
+.reading-mode{--paper:#fff;--paper-ink:#1b1b1b;--paper-rule:#ddd}
+.reading-mode .chapter-number,.reading-mode .editorial-kicker{color:#666}
+.community-note{margin:38px 0 0;border-top:1px solid var(--paper-rule);padding:28px 0 0}
+.community-note h2{font-size:23px;line-height:1.45;margin:0 0 16px;letter-spacing:-.035em}
+.community-note .discussion{font-weight:600}
+.community-links{display:flex;flex-wrap:wrap;gap:18px;font-size:13px}
+.community-links a{text-decoration:underline;text-underline-offset:4px;color:#444}
+@media(max-width:600px){.terminal-mode .note-copy h2{font-size:20px}.terminal-mode .note-copy .subtitle{font-size:13px}.community-note h2{font-size:21px}}
