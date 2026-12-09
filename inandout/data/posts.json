@@ -2,34 +2,43 @@
   {
     "date": "2026-12-09",
     "slug": "2026-12-09",
-    "title": "아무 일도 일어나지 않는 장면의 힘",
-    "subtitle": "안드레이 타르콥스키는 왜 시간을 조각한다고 말했을까.",
+    "title": "안드레이 타르콥스키 : 아무 일도 일어나지 않는 장면의 힘",
+    "subtitle": "영화는 이야기를 보여주는 대신, 시간을 경험하게 할 수도 있습니다.",
     "categories": [
       "FILM",
       "PHILOSOPHY"
     ],
-    "minutes": 4,
+    "minutes": 5,
     "image": "assets/images/film-time.svg",
     "imageAlt": "안개 낀 황혼의 풍경 속 소실점으로 이어지는 철길과 희미한 빛",
     "caption": "INOUT 오리지널 일러스트 — 시간과 기다림을 시각화한 이미지. 영화 스틸이 아닙니다.",
     "verified": "2026-12-09",
     "sources": [
       {
-        "label": "University of Texas Press — Sculpting in Time, Andrey Tarkovsky (1989 영어판)",
-        "url": "https://utpress.utexas.edu/9780292776241/"
+        "label": "안드레이 타르콥스키, Sculpting in Time — UBC Press (저서 소개 및 목차)",
+        "url": "https://www.ubcpress.ca/sculpting-in-time"
       },
       {
-        "label": "BFI / Sight and Sound — The Tarkovsky legacy",
-        "url": "https://www.bfi.org.uk/sight-and-sound/features/tarkovsky-legacy/"
+        "label": "Sculpting in Time — Nostalghia, 제5장 Time, rhythm and editing 해설",
+        "url": "https://www.nostalghia.com/TheTopics/Sculpting_in_Time_Book.html"
       },
       {
-        "label": "BFI — Stalker: in search of Tarkovsky’s Soviet sci-fi locations",
-        "url": "https://www.bfi.org.uk/features/andrei-tarkovsky-stalker-locations"
+        "label": "BFI — Where to begin with Andrei Tarkovsky (스토커의 철도 장면과 음악)",
+        "url": "https://www.bfi.org.uk/features/where-begin-with-andrei-tarkovsky"
       },
       {
-        "label": "Criterion — Stalker (1979)",
+        "label": "The Criterion Collection — Stalker (1979), 작품 정보 및 제작진",
         "url": "https://www.criterion.com/films/28150-stalker"
       }
+    ],
+    "intro": [
+      "영화를 편집하다 보면 자주 마주치는 고민이 있습니다. 인물이 문을 열고 나갔는데 카메라가 여전히 빈방을 바라보고 있다면, 이 장면은 언제 끝나야 할까요?",
+      "이야기에 필요한 정보는 이미 전달됐습니다. 인물이 떠났다는 사실을 관객도 알고 있으니까요. 그런데 이상하게도 그 빈방에 몇 초를 더 머무르게 하면, 전혀 다른 감정이 생겨납니다. 방금까지 누군가가 있었다는 사실이 비로소 느껴지기도 하죠.",
+      "소련의 영화감독 안드레이 타르콥스키Andrei Tarkovsky(1932–1986)는 바로 이런 시간에 주목했습니다. 그에게 영화의 고유한 재료는 이미지에 담긴 시간 자체였습니다. 그 생각이 구체적으로 어떤 영화를 만들었는지, 1979년작 《스토커Stalker》에서 시작해 봅니다."
+    ],
+    "closing": [
+      "다음에 영화를 볼 때, 유독 오래 남는 장면을 떠올려 보세요. 그 장면에서 일어난 사건보다 인물이 말을 꺼내기 전의 침묵이나, 빛이 사라지는 순간이나, 뒤늦게 들려온 소리가 더 오래 남아 있을 수도 있습니다.",
+      "영화가 우리에게 보여준 것은 어쩌면 하나의 이미지가 아니라, 평소에는 흘려보냈을 시간인지도 모릅니다."
     ],
     "url": "posts/2026-12-09.html"
   }
