@@ -20,3 +20,7 @@ The December 2026 film mission is intentionally dated, not automatically rolled 
 ## Artwork
 
 `assets/images/seeing.svg` is an original geometric vector illustration created with Codex for this edition, not a reproduction of a Magritte painting. No museum artwork files are embedded. Museum links identify the factual sources and let readers view original works.
+
+## Archive-first edition
+
+The home page and archive render the same complete catalog. TODAY is now `today.html`. SIGNAL includes original essays from `posts/*.json`; FEED is editorially selected links in `data/curated.json`. Add a record with a unique id, source, Korean title or publisher headline, short independently written description (or blank), source publication date (null if unknown), categories, canonical HTTPS URL, access, collected date and editorial flag. Run the existing build command after editing. Original category graphics are illustrative, not publisher photos. Do not copy subscriber text or unlicensed covers.
