@@ -2,27 +2,35 @@
   {
     "date": "2026-12-09",
     "slug": "2026-12-09",
-    "title": "이미지는 어디까지\n현실이 될까",
-    "subtitle": "마그리트의 파이프와 창문 사이에서, 우리가 ‘본다’고 믿는 것을 다시 들여다본다.",
+    "title": "아무 일도 일어나지 않는 장면의 힘",
+    "subtitle": "안드레이 타르콥스키는 왜 시간을 조각한다고 말했을까.",
     "categories": [
-      "ART",
+      "FILM",
       "PHILOSOPHY"
     ],
     "minutes": 4,
-    "image": "assets/images/seeing.svg",
-    "imageAlt": "검은 공간 속 초록색 원과 그 일부를 담은 두 개의 프레임",
-    "caption": "INOUT 오리지널 벡터 일러스트 · Codex 제작, 2026. 작품 복제 이미지가 아닌 ‘대상과 프레임’에 관한 시각적 해석.",
+    "image": "assets/images/film-time.svg",
+    "imageAlt": "안개 낀 황혼의 풍경 속 소실점으로 이어지는 철길과 희미한 빛",
+    "caption": "INOUT 오리지널 일러스트 — 시간과 기다림을 시각화한 이미지. 영화 스틸이 아닙니다.",
+    "verified": "2026-12-09",
     "sources": [
       {
-        "label": "LACMA — 《이미지의 배반》, 1929 · 작품 정보 및 해설",
-        "url": "https://collections.lacma.org/object/31931"
+        "label": "University of Texas Press — Sculpting in Time, Andrey Tarkovsky (1989 영어판)",
+        "url": "https://utpress.utexas.edu/9780292776241/"
       },
       {
-        "label": "National Gallery of Art — 《인간의 조건》, 1933 · 작품 정보 및 해설",
-        "url": "https://www.nga.gov/artworks/70170-la-condition-humaine"
+        "label": "BFI / Sight and Sound — The Tarkovsky legacy",
+        "url": "https://www.bfi.org.uk/sight-and-sound/features/tarkovsky-legacy/"
+      },
+      {
+        "label": "BFI — Stalker: in search of Tarkovsky’s Soviet sci-fi locations",
+        "url": "https://www.bfi.org.uk/features/andrei-tarkovsky-stalker-locations"
+      },
+      {
+        "label": "Criterion — Stalker (1979)",
+        "url": "https://www.criterion.com/films/28150-stalker"
       }
     ],
-    "verified": "2026-12-09",
     "url": "posts/2026-12-09.html"
   }
 ]
