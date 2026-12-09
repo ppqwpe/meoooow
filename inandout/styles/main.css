@@ -69,3 +69,6 @@ body.terminal-mode,body.reading-mode{background:#111;padding:clamp(12px,4vw,48px
 .community-links{display:flex;flex-wrap:wrap;gap:18px;font-size:13px}
 .community-links a{text-decoration:underline;text-underline-offset:4px;color:#444}
 @media(max-width:600px){.terminal-mode .note-copy h2{font-size:20px}.terminal-mode .note-copy .subtitle{font-size:13px}.community-note h2{font-size:21px}}
+
+/* A documentary image interrupts the reading flow without altering the terminal shell. */
+.reading-mode .interview-photo{margin:40px auto 46px;max-width:400px;width:100%}.reading-mode .interview-photo img{display:block;width:100%;height:auto;aspect-ratio:auto;object-fit:contain;border:0;border-radius:0}.reading-mode .interview-photo figcaption{font-size:11px;text-align:left;line-height:1.6;margin-top:9px;color:#777}.editorial-flow strong{font-weight:750;color:#1b1b1b}@media(max-width:600px){.reading-mode .interview-photo{margin:28px auto 36px}}
