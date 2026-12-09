@@ -24,3 +24,10 @@ The December 2026 film mission is intentionally dated, not automatically rolled 
 ## Archive-first edition
 
 The home page and archive render the same complete catalog. TODAY is now `today.html`. SIGNAL includes original essays from `posts/*.json`; FEED is editorially selected links in `data/curated.json`. Add a record with a unique id, source, Korean title or publisher headline, short independently written description (or blank), source publication date (null if unknown), categories, canonical HTTPS URL, access, collected date and editorial flag. Run the existing build command after editing. Original category graphics are illustrative, not publisher photos. Do not copy subscriber text or unlicensed covers.
+
+## Feed review
+
+- `python inandout/scripts/collect_feed.py --self-test` checks fixture parsing, duplicate handling and canonical links.
+- `python inandout/scripts/collect_feed.py` requests the Public Domain Review RSS feed and saves candidate links to `data/feed-review.json` only. This file is not published by the builder.
+- Review candidates; merge approved records into `data/curated.json`, then run `node inandout/scripts/build.mjs`.
+- No automatic cron, no paid-site scraping, no external full-text or image copying. See `data/SOURCES.md` for source restrictions. Live RSS is not yet integration-tested.
