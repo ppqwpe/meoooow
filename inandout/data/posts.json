@@ -1,0 +1,28 @@
+[
+  {
+    "date": "2026-12-09",
+    "slug": "2026-12-09",
+    "title": "이미지는 어디까지\n현실이 될까",
+    "subtitle": "마그리트의 파이프와 창문 사이에서, 우리가 ‘본다’고 믿는 것을 다시 들여다본다.",
+    "categories": [
+      "ART",
+      "PHILOSOPHY"
+    ],
+    "minutes": 4,
+    "image": "assets/images/seeing.svg",
+    "imageAlt": "검은 공간 속 초록색 원과 그 일부를 담은 두 개의 프레임",
+    "caption": "INOUT 오리지널 벡터 일러스트 · Codex 제작, 2026. 작품 복제 이미지가 아닌 ‘대상과 프레임’에 관한 시각적 해석.",
+    "sources": [
+      {
+        "label": "LACMA — 《이미지의 배반》, 1929 · 작품 정보 및 해설",
+        "url": "https://collections.lacma.org/object/31931"
+      },
+      {
+        "label": "National Gallery of Art — 《인간의 조건》, 1933 · 작품 정보 및 해설",
+        "url": "https://www.nga.gov/artworks/70170-la-condition-humaine"
+      }
+    ],
+    "verified": "2026-12-09",
+    "url": "posts/2026-12-09.html"
+  }
+]
