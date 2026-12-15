@@ -1,5 +1,111 @@
 [
   {
+    "slug": "2026-12-15",
+    "date": "2026-12-15",
+    "signal": "003",
+    "kind": "column",
+    "subject": "김익한",
+    "title": "이 장면, 내가 왜 저장했더라?",
+    "subtitle": "사진첩에는 닫힌 현관문 사진이 한 장 남았습니다. 마음에 남은 건 문이 닫히고 난 뒤의 몇 초였습니다.",
+    "shareTitle": "기록학자 김익한의 메모법으로 좋아했던 장면을 다음 작업의 첫 줄로 옮겨 봅니다.",
+    "shareDescription": "닫힌 현관문과 뒤늦게 들린 소리. 캡처 한 장에 담기지 않은 몇 초를 기록했더니 전혀 다른 영화의 한 장면이 떠올랐습니다.",
+    "categories": [
+      "CREATIVE",
+      "FILM"
+    ],
+    "keywords": [
+      "기록학자",
+      "거인의 노트",
+      "한 줄",
+      "기록",
+      "메모",
+      "일상",
+      "취향",
+      "레퍼런스",
+      "배웅",
+      "창작",
+      "영화"
+    ],
+    "minutes": 4,
+    "emphasis": [
+      "“나가는 사람이 문 잠그는 소리 들으면 서운할까 봐 기다렸나 봐.”",
+      "그런데 창가에 앉은 친구가 벌써 이쪽을 보며 손을 흔들고 있습니다."
+    ],
+    "communityNote": "이번 달 INOUT의 인풋은 영화입니다. 보고 나서 이상하게 자꾸 떠오르는 순간이 있다면, 기억나는 만큼만 한 줄로 나눠 주세요. 아직 왜 좋은지 모르겠다면 그 장면만 들려주셔도 좋아요.",
+    "discussion": "여러분이 본 영화에서, 캡처 한 장으로는 설명하기 어려운 순간이 있었나요?",
+    "signature": "AlienCat_",
+    "sourceCredit": "참고 자료 · 김익한 『거인의 노트』(다산북스, 2023), CBS 〈김현정의 뉴스쇼〉 김익한 교수 인터뷰(2024.01.05). 일주일의 메모와 두 영화 장면은 INOUT이 이 글을 위해 썼습니다.",
+    "sources": [
+      {
+        "label": "김익한, 『거인의 노트』, 다산북스, 2023",
+        "url": "https://dl.nanet.go.kr/detail/MONO12023000010728"
+      },
+      {
+        "label": "CBS 〈김현정의 뉴스쇼〉 김익한 교수 인터뷰, 2024.01.05",
+        "url": "https://www.nocutnews.co.kr/news/6074165"
+      }
+    ],
+    "shareImage": "assets/images/column-2026-12-15-share.png",
+    "shareImageWidth": 1200,
+    "shareImageHeight": 630,
+    "shareImageAlt": "INOUT SIGNAL #003 · 이 장면, 내가 왜 저장했더라? · 김익한 · 2026.12.15",
+    "url": "posts/2026-12-15.html"
+  },
+  {
+    "slug": "2026-12-11",
+    "date": "2026-12-11",
+    "signal": "002",
+    "kind": "column",
+    "subject": "라지 샤마니",
+    "title": "좋은 질문은 어떻게 새로운 이야기를 만드는가",
+    "subtitle": "정답을 아는 사람보다, 아직 발견하지 못한 이야기를 궁금해하는 사람. 라지 샤마니의 질문에서 창작의 시작을 생각합니다.",
+    "shareTitle": "정답을 아는 사람보다, 아직 발견하지 못한 이야기를 궁금해하는 사람.",
+    "shareDescription": "정답을 아는 사람보다, 아직 발견하지 못한 이야기를 궁금해하는 사람. 라지 샤마니의 질문에서 창작의 시작을 생각합니다.",
+    "categories": [
+      "PHILOSOPHY",
+      "CREATIVE",
+      "FILM"
+    ],
+    "displayCategories": [
+      "CREATIVE",
+      "FILM"
+    ],
+    "keywords": [
+      "Raj Shamani",
+      "Figuring Out",
+      "질문",
+      "경청",
+      "창작",
+      "영화",
+      "실험"
+    ],
+    "minutes": 4,
+    "emphasis": [
+      "좋은 질문은 더 많은 정보를 얻는 도구이기도 하지만, 이미 알고 있다고 생각한 세계를 다시 바라보는 방법이기도 합니다."
+    ],
+    "italics": [
+      "Figuring Out"
+    ],
+    "communityNote": [
+      "INOUT을 만든 이유도 이와 닮아 있습니다. 서로 다른 일을 하고, 서로 다른 경험을 쌓아온 사람들이 한 편의 영화나 하나의 이야기를 함께 바라보는 것. 그 과정에서 혼자였다면 떠올리지 못했을 질문을 발견하고, 각자의 방식으로 새로운 무언가를 만들어보는 것.",
+      "모임에서 꼭 멋진 해석이나 완성된 작업을 보여줄 필요는 없습니다. 아직 잘 모르겠는 것, 사소하게 궁금했던 것, 실패했던 시도도 충분히 좋은 대화의 시작이 될 수 있습니다."
+    ],
+    "discussion": "이번 달 영화 모임에서 서로에게 던져보고 싶은 질문은 무엇인가요?",
+    "signature": "AlienCat_",
+    "sourceCredit": "참고 자료 · Figuring Out 공식 홈페이지 및 로버트 그린 출연 회차(2026.09.22), Fortune의 라지 샤마니 인터뷰(2026.11.22), Inc.의 제작팀 실험 관련 인터뷰. 영화와 창작에 관한 사례 및 관점은 INOUT의 독자적인 해석입니다.",
+    "sources": [
+      {
+        "label": "Figuring Out with Raj Shamani",
+        "url": "https://figuringout.com/"
+      },
+      {
+        "label": "Figuring Out FO565 · Robert Greene",
+        "url": "https://figuringout.com/episodes/fo565-robert-greene"
+      }
+    ],
+    "url": "posts/2026-12-11.html"
+  },
+  {
     "slug": "2026-12-10",
     "date": "2026-12-10",
     "sourceDate": "2026-12-07",
