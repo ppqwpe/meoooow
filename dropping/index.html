@@ -37,7 +37,7 @@ body.over #empty,body.over #work{outline:3px solid var(--lime);outline-offset:-3
 <p id="msg" role="alert" hidden></p>
 <main id="empty"><div class="demo" id="demo" aria-hidden="true"></div>
 <h2>영상을 끌어다 놓으세요</h2>
-<p>앞 프레임과 똑같은 프레임을 빨갛게 표시합니다. 확인하고 저장하면 그 프레임만 빠진 MP4가 나옵니다. 영상은 이 컴퓨터 밖으로 나가지 않습니다.</p></main>
+<p>앞 프레임과 똑같은 프레임을 빨갛게 표시합니다. 확인하고 저장하면 그 프레임만 빠집니다. 영상은 이 컴퓨터 밖으로 나가지 않습니다.</p></main>
 <style>
 #work{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 20px;padding:0 20px 20px}
 #stage{position:relative;background:var(--deep);height:min(56vh,620px);display:grid;place-items:center}
@@ -80,7 +80,8 @@ aside .end{margin-top:auto;display:grid;gap:8px}
 <div><label class="r" for="th">같다고 볼 기준 <b id="thv"></b></label><input id="th" type="range" min="0" max="6" step="0.1" value="1"><p class="hint">영상에 맞춰 자동으로 잡은 값입니다. 덜 빠지면 올리고, 움직이는 프레임이 빠지면 내리세요.</p></div>
 <div class="chk"><input id="hold" type="checkbox" checked><label for="hold">멈춘 구간 남기기</label><input id="holdN" type="number" min="3" max="999" value="12" aria-label="남길 정지 구간의 최소 프레임 수"><span>장 이상</span></div>
 <div class="chk"><label for="fps">저장할 fps</label><select id="fps"><option value="0">원본 그대로</option><option value="23.976">23.976</option><option>24</option><option>25</option><option value="29.97">29.97</option><option>30</option><option>60</option></select></div>
-<div class="end"><button id="save" class="main">빼고 MP4 저장</button><button id="copy">뺄 프레임 번호 복사</button><p class="hint"><span id="fpsNote"></span> 소리는 빠지고, 8bit H.264로 다시 인코딩합니다.</p></div>
+<div class="chk"><label for="kind">저장 형식</label><select id="kind"><option value="mp4">MP4 (바로 쓰기 좋음)</option><option value="png">PNG 시퀀스 (압축 손실 없음)</option></select></div>
+<div class="end"><button id="save" class="main">빼고 저장</button><button id="copy">뺄 프레임 번호 복사</button><p class="hint"><span id="fpsNote"></span> 소리는 빠집니다. <span id="kindNote"></span></p></div>
 </aside>
 <section id="wide">
 <div class="nav"><button id="pd">이전 중복</button><button id="nd">다음 중복</button><button id="tog">이 프레임 빼기</button><span class="sp"></span><button id="reset" hidden>직접 고친 것 지우기</button></div>
@@ -158,9 +159,10 @@ class Clip{
     c.input=new MB.Input({source:new MB.BlobSource(file),formats:MB.ALL_FORMATS});
     try{c.track=await c.input.getPrimaryVideoTrack()}catch(e){throw new Error('이 파일은 열 수 없는 형식입니다. MP4, MOV, WebM, MKV를 넣어 주세요.')}
     if(!c.track)throw new Error('영상이 들어 있지 않은 파일입니다.');
-    if(!await c.track.canDecode())throw new Error('이 브라우저가 못 푸는 코덱입니다'+(c.track.codec?` (${c.track.codec})`:'')+'. ProRes 같은 편집용 코덱은 H.264 MP4로 바꿔서 넣어 주세요.');
+    if(!await c.track.canDecode())throw new Error('이 브라우저가 못 푸는 코덱입니다'+(c.track.codec?` (${c.track.codec})`:'')+'. H.264 MP4로 바꿔서 넣어 주세요.');
     const s=await c.track.computePacketStats();
     c.total=s.packetCount;c.bitrate=s.averageBitrate;c.fps=Clip.fps(s.averagePacketRate);
+    c.length=await c.track.getDurationFromMetadata().catch(()=>0)||0;
     c.sink=new MB.VideoSampleSink(c.track);
     c.w=c.track.displayWidth;c.h=c.track.displayHeight;
     const k=c.total>1500?12:20;c.sw=TX*k;c.sh=TY*k;c.k=k;
@@ -234,7 +236,7 @@ class Plan{
 class Exporter{
   static async run(clip,plan,fps,tick,job){
     const w=clip.w&~1,h=clip.h&~1;
-    const bitrate=Math.round(Math.min(150e6,Math.max(8e6,(clip.bitrate||0)*2,w*h*fps*.2)));
+    const bitrate=Math.round(Math.min(150e6,Math.max(20e6,(clip.bitrate||0)*2.5,w*h*fps*.5)));
     const codec=await MB.getFirstEncodableVideoCodec(['avc','hevc','vp9','av1'],{width:w,height:h,bitrate});
     if(!codec)throw new Error('이 브라우저는 영상 저장을 지원하지 않습니다. 최신 크롬이나 엣지에서 열어 주세요.');
     const out=new MB.Output({format:new MB.Mp4OutputFormat(),target:new MB.BufferTarget()});
@@ -262,6 +264,34 @@ class Exporter{
   }
 }
 
+/** PNG를 낱장으로 담은 zip. PNG는 이미 압축돼 있어 그대로 담는다. */
+class Zip{
+  static T=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0});
+  constructor(){this.parts=[];this.dir=[];this.at=0;this.n=0}
+  static head(sig,f){const b=new DataView(new ArrayBuffer(f.reduce((a,x)=>a+x[1],4)));b.setUint32(0,sig,true);let p=4;for(const[v,s]of f){s===2?b.setUint16(p,v,true):b.setUint32(p,v,true);p+=s}return b.buffer}
+  async add(name,blob){
+    let c=0xFFFFFFFF;for(const x of new Uint8Array(await blob.arrayBuffer()))c=Zip.T[(c^x)&255]^(c>>>8);c=(c^0xFFFFFFFF)>>>0;
+    const nm=new TextEncoder().encode(name),z=blob.size,common=[[20,2],[0x800,2],[0,2],[0,2],[0x21,2],[c,4],[z,4],[z,4],[nm.length,2],[0,2]];
+    if(this.at+z>4e9)throw new Error('PNG가 4GB를 넘습니다. 영상을 나눠서 넣거나 MP4로 저장해 주세요.');
+    this.dir.push(Zip.head(0x02014b50,[[20,2],...common,[0,2],[0,2],[0,2],[0,4],[this.at,4]]),nm);
+    this.parts.push(Zip.head(0x04034b50,common),nm,blob);this.at+=30+nm.length+z;this.n++;
+  }
+  build(){const d=new Blob(this.dir);return new Blob([...this.parts,d,Zip.head(0x06054b50,[[0,2],[0,2],[this.n,2],[this.n,2],[d.size,4],[this.at,4],[0,2]])],{type:'application/zip'})}
+}
+class PngExporter{
+  static async run(clip,plan,name,tick,job){
+    const cv=new OffscreenCanvas(clip.w,clip.h),x=cv.getContext('2d'),zip=new Zip(),total=clip.n-plan.count;let i=0,k=0;
+    for await(const s of clip.sink.samples()){
+      try{
+        if(job.stop)throw new Stop();
+        if(!plan.drop[i]&&i<clip.n){s.draw(x,0,0,clip.w,clip.h);k++;await zip.add(`${name}/${name}.${String(1000+k)}.png`,await cv.convertToBlob({type:'image/png'}));await tick(k/total,k)}
+        i++;
+      }finally{s.close()}
+    }
+    return{blob:zip.build(),frames:k};
+  }
+}
+
 class Saver{
   static async save(blob,name){
     if(window.claude?.use){
@@ -284,6 +314,7 @@ class App{
     addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('over');const f=e.dataTransfer.files[0];if(f)this.open(f)});
     $('th').oninput=$('hold').onchange=$('holdN').onchange=()=>{this.store();cancelAnimationFrame(this.raf);this.raf=requestAnimationFrame(()=>this.replan())};
     $('fps').onchange=()=>{this.fpsHand=true;this.done=null;this.words()};
+    $('kind').onchange=()=>{this.done=null;this.words()};
     $('cancel').onclick=()=>{if(this.job)this.job.stop=true};
     $('pd').onclick=()=>this.jump(-1);$('nd').onclick=()=>this.jump(1);$('tog').onclick=()=>this.toggle(this.sel);
     $('reset').onclick=()=>{this.plan.hand.clear();this.replan()};
@@ -319,6 +350,7 @@ class App{
     $('empty').hidden=true;$('work').hidden=false;
     $('info').textContent=`${file.name} · ${clip.w}×${clip.h} · ${+clip.fps.toFixed(3)}fps · ${clip.n}장`;
     $('th').value=clip.suggest();this.fpsHand=false;this.replan();const f=this.plan.drop.indexOf(true);this.pick(f>0?f:0);
+    const got=clip.n/clip.fps;if(got<clip.length*.97-.1)this.say(`${clip.length.toFixed(1)}초 중 앞 ${got.toFixed(1)}초만 읽혔습니다. 파일이 깨졌거나 덜 받아진 것 같으니 원본을 확인해 주세요.`);
   }
   replan(){if(!this.plan)return;const n=Math.max(3,+$('holdN').value||12);this.plan.make(+$('th').value,$('hold').checked?n:0);this.done=null;if(!this.fpsHand)$('fps').value=this.plan.nativeFps();this.paint()}
   get fps(){const v=+$('fps').value;return v===23.976?24000/1001:v===29.97?30000/1001:v||this.clip.fps}
@@ -330,6 +362,7 @@ class App{
     const held=p.held.filter((v,i)=>v&&!p.held[i-1]).length;
     $('sum').textContent=(n?`${c.n}장 → ${left}장, ${s(c.n,c.fps)} → ${s(left,this.fps)}`:'뺄 중복 프레임이 없습니다.')+(held?` · 멈춘 구간 ${held}곳은 남김`:'');
     $('fpsNote').textContent=!+$('fps').value?'fps가 그대로라 뺀 만큼 짧아집니다.':this.fpsHand?`${$('fps').value}fps로 저장합니다.`:`원래 ${$('fps').value}fps였던 영상으로 보고 맞췄습니다. 속도는 그대로입니다.`;
+    $('kindNote').textContent=$('kind').value==='png'?'PNG는 압축 손실이 없고 용량이 큽니다. fps는 불러올 때 '+(+this.fps.toFixed(3))+'로 맞추세요.':'MP4는 다시 압축하므로 화질이 아주 조금 바뀝니다 (8bit H.264).';
     $('reset').hidden=!p.hand.size;$('copy').disabled=$('pd').disabled=$('nd').disabled=!n;$('save').disabled=!!this.job||!n;
     const d=p.drop[this.sel];$('tag').textContent=`${this.sel+1}번 ${d?'빼기':p.held[this.sel]?'멈춘 구간, 남김':'남김'}`;$('tag').className=d?'drop':'';
     $('tog').textContent=d?'이 프레임 남기기':'이 프레임 빼기';
@@ -369,9 +402,10 @@ class App{
   }
   async save(){
     if(this.job)return;
-    if(!this.done)this.done=await this.work('저장할 영상을 만드는 중',(t,j)=>Exporter.run(this.clip,this.plan,this.fps,t,j));
+    const png=$('kind').value==='png',name=this.clip.file.name.replace(/\.[^.]+$/,'')+'_drop';
+    if(!this.done)this.done=await this.work('저장할 영상을 만드는 중',(t,j)=>png?PngExporter.run(this.clip,this.plan,name,t,j):Exporter.run(this.clip,this.plan,this.fps,t,j));
     if(!this.done)return;
-    try{await Saver.save(this.done.blob,this.clip.file.name.replace(/\.[^.]+$/,'')+'_drop.mp4')}catch(e){this.say(e.message)}
+    try{await Saver.save(this.done.blob,name+(png?'.zip':'.mp4'))}catch(e){this.say(e.message)}
   }
 }
 window.app=new App();
