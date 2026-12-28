@@ -1,0 +1,33 @@
+# 오늘 뭐 입지?
+
+PS1풍 도트 로우폴리 옷 입히기 게임. 두 캐릭터에게 옷장에서 상의, 겉옷, 하의, 신발, 모자, 안경, 소품을 고르고 색과 머리색을 바꾼다.
+
+## 모델링 인수인계
+
+- [뿔테 캐릭터](handover/1_glasses/)
+- [은테 캐릭터](handover/2_puffer/)
+
+## 실행
+
+`index.html`을 브라우저로 연다. 설치나 빌드는 필요 없다. 도트 글꼴(Galmuri)만 인터넷에서 받아 오며, 연결이 없으면 시스템 글꼴로 나온다.
+
+"찰칵"(사진 저장) 버튼은 claude.ai 아티팩트에서만 보인다. 저장한 코디는 쓰던 브라우저에만 남는다.
+
+## 파일
+
+| 파일 | 내용 |
+| --- | --- |
+| `index.html` | 화면 구성과 스타일 |
+| `game.js` | 옷 목록과 색, 포즈, WebGL 렌더러, 옷장 UI |
+| `data.js` | 메시와 팔레트 텍스처. `tools/items.py`가 만든다 |
+| `tools/items.py` | 옷, 소품, 방 모델링 |
+| `tools/to_blender.py` | `data.js`를 캐릭터별 옷장 `.blend`로 바꾼다. `bpy` 필요 |
+| `tools/char.py` | 캐릭터 머리와 몸 모델링. 캐릭터 단독 렌더에는 Blender 5.3의 `bpy`가 필요하다 |
+
+## 옷 추가
+
+1. `tools/items.py`의 `TOPS`, `OUTER`, `BOTTOMS`, `SHOES`, `HATS`, `EYES`, `PROPS` 중 하나에 항목을 넣는다.
+2. `python tools/items.py`로 `data.js`를 다시 만든다. numpy와 Pillow가 필요하다.
+3. `game.js`의 `CAT`에 같은 id로 이름과 기본 색을 넣는다. 모자, 안경, 헤드폰은 두 머리에 맞춰 자동으로 두 벌 만들어진다.
+
+실제 인물을 참고해 만든 캐릭터다. 다른 작품이나 상업용으로 쓰려면 저장소 주인에게 먼저 묻는다.
