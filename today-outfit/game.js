@@ -1,22 +1,22 @@
 'use strict';
 {
 // ---------- catalogue ----------
-const C = {white:'#e9e8e2',black:'#34343e',gray:'#8d929e',red:'#cf3b40',orange:'#e8752a',yellow:'#efbf3c',green:'#4f9358',teal:'#1f9294',blue:'#3f6bb8',navy:'#33416f',sky:'#86bfe6',pink:'#f097af',purple:'#8562b5',brown:'#8a5a38',beige:'#d8bd92',denim:'#46659c',wine:'#8a3230'};
-const NAMES = {white:'흰색',black:'검정',gray:'회색',red:'빨강',orange:'주황',yellow:'노랑',green:'초록',teal:'청록',blue:'파랑',navy:'남색',sky:'하늘',pink:'분홍',purple:'보라',brown:'갈색',beige:'베이지',denim:'청',wine:'버건디'};
-const DYE = ['white','black','gray','red','orange','yellow','green','teal','blue','navy','sky','pink','purple','brown','beige'];
+const C = {white:'#e9e8e2',black:'#34343e',gray:'#8d929e',red:'#cf3b40',orange:'#e8752a',yellow:'#efbf3c',green:'#4f9358',teal:'#1f9294',blue:'#3f6bb8',navy:'#33416f',sky:'#86bfe6',pink:'#f097af',purple:'#8562b5',brown:'#8a5a38',beige:'#d8bd92',cream:'#efe4d0',denim:'#46659c',wine:'#8a3230'};
+const NAMES = {white:'흰색',black:'검정',gray:'회색',red:'빨강',orange:'주황',yellow:'노랑',green:'초록',teal:'청록',blue:'파랑',navy:'남색',sky:'하늘',pink:'분홍',purple:'보라',brown:'갈색',beige:'베이지',cream:'크림',denim:'청',wine:'버건디'};
+const DYE = ['white','black','gray','red','orange','yellow','green','teal','blue','navy','sky','pink','purple','brown','beige','cream'];
 // [id, name, main colour, accent colour]
 const CAT = [
  {id:'look',name:'코디'},
- {id:'top',name:'상의',items:[['tee','반팔 티','white','black'],['stripe','스트라이프 티','white','navy'],['hoodie','후드티','gray','white'],['check','체크 셔츠','red','yellow'],['knit','꽈배기 니트','beige','brown'],['jersey','축구 유니폼','blue','white'],['hawaii','하와이안 셔츠','teal','pink'],['sweat','외계인 맨투맨','purple','green'],['toast','식빵 공룡 티','sky','white'],['octo','구름 문어 티','navy','white'],['owl','선인장 부엉이 티','orange','white'],['yam','우주 고구마 티','black','white'],['monhood','문어 빅프린트 후드','black','white'],['ramen','라면 거북이 빅티','teal','white'],['nordic','버건디 니트','wine','white']]},
+ {id:'top',name:'상의',items:[['tee','반팔 티','white','black'],['stripe','스트라이프 티','white','navy'],['hoodie','후드티','gray','white'],['check','체크 셔츠','red','yellow'],['knit','꽈배기 니트','beige','brown'],['jersey','축구 유니폼','blue','white'],['hawaii','하와이안 셔츠','teal','pink'],['sweat','외계인 맨투맨','purple','green'],['toast','식빵 공룡 티','sky','white'],['octo','구름 문어 티','navy','white'],['owl','선인장 부엉이 티','orange','white'],['yam','우주 고구마 티','black','white'],['monhood','문어 빅프린트 후드','black','white'],['ramen','라면 거북이 빅티','teal','white'],['nordic','버건디 니트','wine','white'],['kitty','고양이 티','pink','white'],['snowman','눈사람 니트','sky','navy'],['heart','하트 니트','white','red'],['ribbon','리본 블라우스','white','red']]},
  {id:'outer',name:'겉옷',none:1,items:[['puffer','숏패딩','teal','black'],['longpuff','롱패딩','black','white'],['fleece','뽀글이','beige','brown'],['varsity','야구점퍼','navy','beige'],['cardi','가디건','green','beige'],['coat','롱코트','brown','black'],['rain','노란 우비','yellow','white']]},
- {id:'bottom',name:'하의',items:[['jeans','청바지','denim','white'],['baggy','배기 바지','orange','white'],['wide','와이드 청바지','denim','white'],['jogger','조거 팬츠','gray','white'],['shorts','반바지','beige','white'],['cargo','카고 바지','green','white'],['slacks','슬랙스','black','white'],['track','트레이닝 바지','navy','white'],['pajama','잠옷 바지','sky','white']]},
- {id:'shoes',name:'신발',items:[['sneakers','스니커즈','black','white'],['chunky','청키 운동화','orange','yellow'],['hitop','하이탑','red','white'],['boots','워커','brown','black'],['slides','삼선 슬리퍼','navy','white'],['loafers','로퍼','brown','black'],['bunny','토끼 슬리퍼','pink','white']]},
- {id:'hat',name:'모자',none:1,items:[['beanie','비니','red','white'],['cap','볼캡','blue','white'],['bucket','버킷햇','beige','white'],['trapper','귀달이 모자','brown','beige'],['frog','개구리 모자','green','white'],['party','고깔모자','pink','yellow'],['crown','왕관','red','yellow']]},
+ {id:'bottom',name:'하의',items:[['jeans','청바지','denim','white'],['baggy','배기 바지','orange','white'],['wide','와이드 청바지','denim','white'],['jogger','조거 팬츠','gray','white'],['shorts','반바지','beige','white'],['cargo','카고 바지','green','white'],['slacks','슬랙스','black','white'],['track','트레이닝 바지','navy','white'],['pajama','잠옷 바지','sky','white'],['pleats','체크 주름치마','red','navy'],['denimskirt','청치마','denim','white'],['overall','멜빵바지','denim','white']]},
+ {id:'shoes',name:'신발',items:[['sneakers','스니커즈','black','white'],['chunky','청키 운동화','orange','yellow'],['hitop','하이탑','red','white'],['boots','워커','brown','black'],['slides','삼선 슬리퍼','navy','white'],['loafers','로퍼','brown','black'],['bunny','토끼 슬리퍼','pink','white'],['mary','메리제인','black','white'],['ugg','어그부츠','beige','white']]},
+ {id:'hat',name:'모자',none:1,items:[['beanie','비니','red','white'],['cap','볼캡','blue','white'],['bucket','버킷햇','beige','white'],['trapper','귀달이 모자','brown','beige'],['frog','개구리 모자','green','white'],['party','고깔모자','pink','yellow'],['crown','왕관','red','yellow'],['wrap','머플러 두르기','cream','white'],['catb','고양이 비니','black','pink'],['beret','베레모','red','white'],['muffs','귀마개','white','pink']]},
  {id:'eyes',name:'안경',none:1,items:[['horn','검정 뿔테','black','pink'],['wire','은테','gray','pink'],['sun','선글라스','black','pink'],['heart','하트 안경','red','pink']]},
- {id:'prop',name:'소품',multi:1,items:[['phones','헤드폰','black','red'],['scarf','목도리','red','white'],['tie','넥타이','navy','yellow'],['cross','크로스백','brown','black'],['pack','백팩','yellow','brown'],['coffee','커피','brown','white'],['balloon','풍선','red','white']]},
+ {id:'prop',name:'소품',multi:1,items:[['phones','헤드폰','black','red'],['scarf','목도리','red','white'],['tie','넥타이','navy','yellow'],['cross','크로스백','brown','black'],['pack','백팩','yellow','brown'],['coffee','커피','brown','white'],['balloon','풍선','red','white'],['knitscarf','니트 목도리','cream','white'],['digi','똑딱이 카메라','pink','red'],['clip','별 머리핀','yellow','white'],['bagh','하트 가방','red','black']]},
  {id:'hair',name:'머리색'}];
-const HAIRS = {black:'#2d2523',cocoa:'#4c3129',brown:'#6b412a',blond:'#dcae58',red:'#b84a2c',pink:'#ee8fae',blue:'#4a78c8',green:'#5fa566',silver:'#b9bdc9'};
-const HNAME = {black:'흑발',cocoa:'흑갈색',brown:'갈색',blond:'금발',red:'빨강',pink:'분홍',blue:'파랑',green:'초록',silver:'은발'};
+const HAIRS = {black:'#2d2523',cocoa:'#4c3129',choco:'#62402f',brown:'#6b412a',blond:'#dcae58',red:'#b84a2c',pink:'#ee8fae',blue:'#4a78c8',green:'#5fa566',silver:'#b9bdc9'};
+const HNAME = {black:'흑발',cocoa:'흑갈색',choco:'초코',brown:'갈색',blond:'금발',red:'빨강',pink:'분홍',blue:'파랑',green:'초록',silver:'은발'};
 const ALL_LOOKS = [
  ['기본',null],
  ['출근',{top:'check',outer:'coat',bottom:'slacks',shoes:'loafers',prop:['tie','coffee'],c:{'top.check':['sky','white'],'outer.coat':['beige','black']}}],
@@ -29,21 +29,28 @@ const ALL_LOOKS = [
  ['몬스터',{top:'ramen',bottom:'wide',shoes:'chunky',hat:'cap',prop:['cross']}],
  ['니트',{top:'nordic',bottom:'wide',shoes:'hitop',prop:[]}],
  ['뽀글이',{top:'owl',outer:'fleece',bottom:'jogger',shoes:'chunky',hat:'cap',prop:['cross'],c:{'top.owl':['white','white'],'hat.cap':['green','white']}}],
- ['파티',{top:'sweat',bottom:'track',shoes:'sneakers',hat:'party',eyes:'heart',prop:['balloon']}]];
+ ['파티',{top:'sweat',bottom:'track',shoes:'sneakers',hat:'party',eyes:'heart',prop:['balloon']}],
+ ['첫눈',{top:'heart',outer:'longpuff',bottom:'wide',shoes:'ugg',hat:'wrap',prop:['digi']}],
+ ['동네 산책',{top:'kitty',outer:'fleece',bottom:'jogger',shoes:'ugg',hat:'catb',prop:['bagh'],c:{'outer.fleece':['white','pink']}}],
+ ['데이트',{top:'ribbon',outer:'cardi',bottom:'pleats',shoes:'mary',hat:'beret',prop:['bagh'],c:{'outer.cardi':['pink','white']}}],
+ ['멜빵',{top:'stripe',bottom:'overall',shoes:'sneakers',prop:['clip','digi'],c:{'shoes.sneakers':['red','white']}}],
+ ['눈사람',{top:'snowman',bottom:'pleats',shoes:'ugg',hat:'muffs',prop:['knitscarf'],c:{'bottom.pleats':['navy','red']}}],
+ ['집콕',{top:'octo',outer:'cardi',bottom:'pajama',shoes:'bunny',prop:['clip'],c:{'top.octo':['purple','white'],'bottom.pajama':['pink','white'],'outer.cardi':['beige','white']}}]];
 // each character also has a page of their own (glasses/, puffer/) with their own closet, looks and room
 const SOLO = document.documentElement.dataset.who || null;
 const CLOSET = {
  a:{top:'tee stripe hoodie check knit jersey hawaii sweat',outer:'varsity cardi coat rain',bottom:'jeans shorts cargo slacks track pajama',shoes:'sneakers boots slides loafers bunny',hat:'beanie cap bucket frog party crown',eyes:'horn sun heart',prop:'scarf tie cross pack coffee balloon',looks:'기본 출근 캠퍼스 휴가 겨울 잠옷 파티'},
- b:{top:'tee ramen toast octo owl yam monhood nordic hoodie stripe',outer:'puffer longpuff fleece varsity',bottom:'baggy wide jogger cargo track',shoes:'chunky hitop sneakers boots slides',hat:'beanie trapper cap bucket',eyes:'wire sun heart',prop:'phones scarf cross pack coffee balloon',looks:'기본 스트릿 한파 몬스터 니트 뽀글이'}}[SOLO];
+ b:{top:'tee ramen toast octo owl yam monhood nordic hoodie stripe',outer:'puffer longpuff fleece varsity',bottom:'baggy wide jogger cargo track',shoes:'chunky hitop sneakers boots slides',hat:'beanie trapper cap bucket',eyes:'wire sun heart',prop:'phones scarf cross pack coffee balloon',looks:'기본 스트릿 한파 몬스터 니트 뽀글이'},
+ c:{top:'tee kitty snowman heart ribbon stripe hoodie octo toast',outer:'puffer longpuff fleece cardi coat',bottom:'wide pleats denimskirt overall jogger pajama',shoes:'sneakers mary ugg chunky bunny',hat:'wrap catb beret muffs frog beanie',eyes:'heart sun wire',prop:'knitscarf digi clip bagh coffee balloon',looks:'기본 첫눈 동네_산책 데이트 멜빵 눈사람 집콕'}}[SOLO];
 if (CLOSET) for (const c of CAT) if (c.items) { const w=CLOSET[c.id].split(' '); c.items=w.map(i=>c.items.find(k=>k[0]===i)); }
 const item = (c,i) => CAT.find(k=>k.id===c).items.find(k=>k[0]===i);
 const $ = i => document.getElementById(i);
-// two wearers: their own head, hats and glasses; every other garment is shared
-const WHO = {a:'뿔테',b:'은테'};
-const HOME = {a:{top:'tee',bottom:'jeans',shoes:'sneakers',eyes:'horn',hair:'black'},b:{top:'tee',outer:'puffer',bottom:'baggy',shoes:'chunky',eyes:'wire',hair:'cocoa'}};
-const LOOKS = CLOSET ? CLOSET.looks.split(' ').map(n=>ALL_LOOKS.find(l=>l[0]===n)) : ALL_LOOKS;
+// the wearers: their own head, hats and glasses; every other garment is shared
+const WHO = {a:'뿔테',b:'은테',c:'단발'};
+const HOME = {a:{top:'tee',bottom:'jeans',shoes:'sneakers',eyes:'horn',hair:'black'},b:{top:'tee',outer:'puffer',bottom:'baggy',shoes:'chunky',eyes:'wire',hair:'cocoa'},c:{top:'tee',outer:'puffer',bottom:'wide',shoes:'sneakers',hair:'choco',prop:['knitscarf'],c:{'outer.puffer':['black','black']}}};
+const LOOKS = CLOSET ? CLOSET.looks.split(' ').map(n=>ALL_LOOKS.find(l=>l[0]===n.replace('_',' '))) : ALL_LOOKS;
 const base = (w=who) => ({top:'tee',outer:null,bottom:'jeans',shoes:'sneakers',hat:null,eyes:null,prop:[],hair:'black',c:{},...JSON.parse(JSON.stringify(HOME[w]))});
-let who = SOLO||'b', duo = false; const ALL = {a:base('a'),b:base('b')};
+let who = SOLO||'b', duo = false; const ALL = {a:base('a'),b:base('b'),c:base('c')};
 const put = s => { S = ALL[who] = s; };
 let S = ALL[who], tab = 'top', dyeFor = 'top.tee', pose = 'idle', slots = [];
 const colorOf = (key,s=S) => { const [c,i]=key.split('.'), it=item(c,i); return s.c[key]||[it[2],it[3]]; };
@@ -51,15 +58,17 @@ const colorOf = (key,s=S) => { const [c,i]=key.split('.'), it=item(c,i); return 
 // ---------- palettes: five-step ramps, shadows lean blue, lights lean warm ----------
 const rgb = h => [1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const ramp = h => { const c=rgb(h); return [.40,.60,.80,1,1.20].map((m,k)=>c.map((v,i)=>Math.max(0,Math.min(255,Math.round(v*m+[[-4,-4,10],[-2,-2,8],[0,0,3],[0,0,0],[8,6,-2]][k][i]+(m>1?14:0)))))); };
+// her locks carry a brighter, drawn-on shine
+const hairRamp = c => { const r=ramp(c[2]||c[0]); if(c[3]==='c'){r[4]=r[3].map((v,i)=>Math.round(v+([255,238,222][i]-v)*.42));r[1]=r[1].map(v=>Math.round(v*.86))} return r; };
 const bytes = (b,T) => { const s=atob(b),u=new Uint8Array(s.length); for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i); return new T(u.buffer); };
 const D = window.DRESS, MESH = {};
 for (const k in D.mesh) { const m=D.mesh[k]; MESH[k]={w:m.w,h:m.h,pal:m.pal,p:bytes(m.p,Int16Array),u:bytes(m.u,Uint16Array),b:bytes(m.b,Uint8Array),s:bytes(m.s,Uint8Array),i:bytes(m.i,Uint16Array),t:m.t[0]==='@'?null:bytes(m.t,Uint8Array),ref:m.t.slice(1)}; }
 for (const k in MESH) if(!MESH[k].t) MESH[k].t=MESH[MESH[k].ref].t;
-const own = (k,w) => w==='b'&&MESH['b.'+k]?'b.'+k:k;
+const own = (k,w) => MESH[w+'.'+k]?w+'.'+k:k;
 const NB = D.bones.length;
-// the second room: mint wall, orange curtains, teal rug
-const REPAINT = {ffe9b8:'c9e8df',ffdf9f:'b2dcd2',ffd0d8:'f7b27a','8c3a58':'8e3614','b9587a':'b8501a',e0809c:'e0702a',f5a8bb:'f29048','8a1e2c':'0c5a62',ba2c38:'14787e',dc4a4c:'1f9294',f07c72:'5cbcb8'};
-const BUILD = {a:[1.045,1,.985],b:[.955,.97,1.02]};   // broad / slim
+// the other rooms: mint wall with orange curtains, lilac wall with leaf-green curtains
+const REPAINT = {b:{ffe9b8:'c9e8df',ffdf9f:'b2dcd2',ffd0d8:'f7b27a','8c3a58':'8e3614','b9587a':'b8501a',e0809c:'e0702a',f5a8bb:'f29048','8a1e2c':'0c5a62',ba2c38:'14787e',dc4a4c:'1f9294',f07c72:'5cbcb8'},c:{ffe9b8:'ebe3f8',ffdf9f:'dccff2',ffd0d8:'fff0a8','8c3a58':'3f6b3a','b9587a':'5f9450',e0809c:'86bd6c',f5a8bb:'b8de92','8a1e2c':'5a3f92',ba2c38:'7a5cb8',dc4a4c:'9c7fd6',f07c72:'c3aef0'}};
+const BUILD = {a:[1.045,1,.985],b:[.955,.97,1.02],c:[.84,.88,.86]};   // broad / slim / small
 
 // ---------- small matrix kit (column-major) ----------
 const mul=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o};
@@ -91,8 +100,8 @@ function Painter(cv){
   const vb=(d,t)=>{const o=gl.createBuffer();gl.bindBuffer(t||gl.ARRAY_BUFFER,o);gl.bufferData(t||gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);return o};
   const HIDE={arms:[4,5,6,10,11,12,20],upper:[4,10]};   // bones whose triangles are left out under outerwear
   const mesh=(k,v)=>buf[k+(v||'')]||(m=>{let ix=m.i;if(v){const o=[];for(let i=0;i<ix.length;i+=3)if(!HIDE[v].includes(m.b[ix[i]])&&!HIDE[v].includes(m.b[ix[i+1]])&&!HIDE[v].includes(m.b[ix[i+2]]))o.push(ix[i],ix[i+1],ix[i+2]);ix=new Uint16Array(o)}return buf[k+(v||'')]={p:vb(m.p),u:vb(m.u),b:vb(m.b),s:vb(m.s),i:vb(ix,gl.ELEMENT_ARRAY_BUFFER),n:ix.length}})(MESH[k]);
-  const texture=(k,cols)=>{const face=cols[4]&&k.endsWith('head.skin')?D.face[cols[3]||'a'][cols[4]]:null,id=k+'|'+cols.slice(0,4).join()+(face?cols[4]:'');if(tex[id])return tex[id];const m=MESH[k],R=[0,ramp(cols[0]),ramp(cols[1]),ramp(cols[2]||cols[0]),D.skin[cols[3]||'a']],pal=m.pal.map(c=>c[1]===0&&c[0]>0&&c[0]<5&&c[2]<5?R[c[0]][c[2]]:c),o=new Uint8Array(m.w*m.h*4);
-    if(k==='room'&&SOLO==='b')for(let i=0;i<pal.length;i++){const q=REPAINT[pal[i].map(v=>v.toString(16).padStart(2,'0')).join('')];if(q)pal[i]=rgb('#'+q)}
+  const texture=(k,cols)=>{const face=cols[4]&&k.endsWith('head.skin')?D.face[cols[3]||'a'][cols[4]]:null,id=k+'|'+cols.slice(0,4).join()+(face?cols[4]:'');if(tex[id])return tex[id];const m=MESH[k],R=[0,ramp(cols[0]),ramp(cols[1]),hairRamp(cols),D.skin[cols[3]||'a']],pal=m.pal.map(c=>c[1]===0&&c[0]>0&&c[0]<5&&c[2]<5?R[c[0]][c[2]]:c),o=new Uint8Array(m.w*m.h*4);
+    if(k==='room'&&REPAINT[SOLO])for(let i=0;i<pal.length;i++){const q=REPAINT[SOLO][pal[i].map(v=>v.toString(16).padStart(2,'0')).join('')];if(q)pal[i]=rgb('#'+q)}
     for(let i=0;i<m.t.length;i++){const c=pal[m.t[i]];o[i*4]=c[0];o[i*4+1]=c[1];o[i*4+2]=c[2];o[i*4+3]=255}
     if(face){face.b??=bytes(face.t,Uint8Array);const fp=face.pal.map(c=>c[1]===0&&c[0]>0&&c[0]<5&&c[2]<5?R[c[0]][c[2]]:c);for(let y=0;y<face.h;y++)for(let x=0;x<face.w;x++){const c=fp[face.b[y*face.w+x]],q=(y*m.w+x)*4;o[q]=c[0];o[q+1]=c[1];o[q+2]=c[2]}}
     const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,m.w,m.h,0,gl.RGBA,gl.UNSIGNED_BYTE,o);for(const [a,b] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);return tex[id]=t};
@@ -131,8 +140,8 @@ function wear(s,o=who,face=''){
   const L=[],h=HAIRS[s.hair],w=C.white,add=(k,sq,hide)=>{const c=colorOf(k,s);L.push([own(k,o),[C[c[0]],C[c[1]],h,o],sq||1,hide])};
   for(const k of ['head.skin','head.neck','head.hair','body'])L.push([own(k,o),[w,w,h,o,face],1,k==='body'&&s.outer?'upper':'']);
   if(!s.hat||s.hat==='party'||s.hat==='crown')L.push([own('head.tuft',o),[w,w,h,o],1]);
-  add('bottom.'+s.bottom);add('top.'+s.top,s.outer?.93:1,s.outer?'arms':'');add('shoes.'+s.shoes);
-  if(s.outer)add('outer.'+s.outer);if(s.hat)add('hat.'+s.hat);if(s.eyes)add('eyes.'+s.eyes);for(const p of s.prop)add('prop.'+p,s.outer&&(p==='cross'||p==='pack')?(BULK[s.outer]>10?1.24:1.13):1);
+  add('bottom.'+s.bottom,s.bottom==='overall'&&s.outer?.95:1);add('top.'+s.top,s.outer?.93:s.bottom==='overall'?.95:1,s.outer?'arms':'');add('shoes.'+s.shoes);
+  if(s.outer)add('outer.'+s.outer);if(s.hat)add('hat.'+s.hat);if(s.eyes)add('eyes.'+s.eyes);for(const p of s.prop)add('prop.'+p,s.outer&&['cross','pack','knitscarf','digi','bagh'].includes(p)?(BULK[s.outer]>10?1.24:1.13):1);
   return L;
 }
 const view=$('view'), P1=Painter(view), tcv=document.createElement('canvas'), P2=Painter(tcv);
@@ -150,8 +159,8 @@ function frame(now){
   if(cam.on)return selfie(t,r,asp,ease);
   const h=Math.min(400,Math.round(r.height/(r.height>700?2.2:small?1.5:1.7))), w=Math.round(h*asp);
   const turn=still?0:(1-(1-hop)**2)*Math.PI*2*(hop>0?1:0);
-  const dist=(asp<.9?5.4:small?5.0:4.7)*(duo&&asp<.8?1.12:1), vm=mul(persp(.50,asp,.3,30),camera(asp>1.15&&!small?-.18:0,small?.80:.99,dist*(asp<.62?1.25:1),.55));
-  const cast=duo?[['a',-.36],['b',.36]]:[[who,0]], pack=cast.map(([o,x])=>{const f=POSES[pose][1](still?0:t+(o==='a'?0:.35)),me=o===who;return{o,B:skeleton(f,ease,o,ALL[o]),M:mul(mv(x,-.05,(f.z||0)+(me?Math.sin(hop*Math.PI)*.10:0)),mul(rz(spin+(me?turn:0)),grow(BUILD[o])))}});
+  const kid=who==='c'&&!duo, dist=(asp<.9?5.4:small?5.0:4.7)*(duo?asp<1.2&&small?1.55:asp<1?1.42:1.1:kid?.92:1), vm=mul(persp(.50,asp,.3,30),camera(asp>1.15&&!small?-.18:duo&&small?-.03:0,small?(kid?.72:.80):kid?.88:.99,dist*(asp<.62?1.25:1),.55));
+  const cast=duo?[['a',-.66],['c',0],['b',.66]]:[[who,0]], pack=cast.map(([o,x],n)=>{const f=POSES[pose][1](still?0:t+n*.3),me=o===who;return{o,B:skeleton(f,ease,o,ALL[o]),M:mul(mv(x,duo&&o==='c'?-.22:-.05,(f.z||0)+(me?Math.sin(hop*Math.PI)*.10:0)),mul(rz(spin+(me?turn:0)),grow(BUILD[o])))}});
   P1.begin(w,h,vm,skeleton({},0,'room',{prop:[],outer:null}),[1,.87,.62,1]);   // the room stays still while people move
   P1.draw('room',[C.white,C.white],I4(),1.04);
   for(const {o,B,M} of pack){P1.pose(B);for(const [k,c,q,v] of wear(ALL[o],o))P1.draw(k,c,M,1,q,v)}
@@ -161,8 +170,8 @@ function frame(now){
 const cam={on:false,mode:'one',face:'',shot:'front',bg:'room',fil:0,deco:'none',menu:'face',busy:false};
 const FACE={'':'기본',happy:'활짝',wink:'윙크',kiss:'뽀뽀',wow:'깜짝',love:'반함'};
 const FIL=['원본','흑백','필름','분홍','시원','게임기'];
-const DECO={none:'없음',heart:'하트',star:'반짝',petal:'꽃잎',ears:'토끼 귀',date:'날짜'};
-const BGS={room:'내 방',sunset:'노을',night:'별밤',dots:'땡땡이',check:'체크',mint:'민트'};
+const DECO={none:'없음',snow:'눈',heart:'하트',star:'반짝',petal:'꽃잎',ears:'토끼 귀',date:'날짜'};
+const BGS={room:'내 방',sunset:'노을',night:'별밤',dots:'땡땡이',check:'체크',mint:'민트',snow:'눈 오는 날'};
 // name, camera [height, distance, lift, field of view], pose
 const SHOTS={
  front:['정면',[1.565,1.12,.06,.78],t=>({head:[-1,5+sin(t*1.1)*1.5,-4],spine:[0,3,0],aL:[-86,-16,0],fL:[-10,0,0],aR:[0,8,0],fR:[-14,0,0]})],
@@ -181,6 +190,9 @@ function backdrop(g,w,h){ // painted behind the figure when the room is off
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){let c;const d=(BAY[(y%4)*4+x%4]/16-.5)/9,p=Math.max(0,Math.min(1,y/h+d));
     if(cam.bg==='sunset'){c=mix([[92,70,150],[232,110,132],[255,176,104],[255,222,146]],Math.floor(p*9)/9);if(Math.hypot(x-w*.74,y-h*.52)<h*.13&&!(y>h*.52&&y%6<2))c=[255,240,190];if(y>h*.80+sin(x*.09)*5+sin(x*.031)*7)c=[70,52,104]}
     else if(cam.bg==='night'){c=mix([[18,20,58],[38,40,102],[84,70,150]],Math.floor(p*8)/8);const a=Math.floor(x/9),b=Math.floor(y/9);if(hash(a,b)>.80){const q=Math.floor(hash(b,a)*7)+1;if(x%9===q&&y%9===4||hash(a+3,b)>.75&&(x%9===q&&Math.abs(y%9-4)<2||y%9===4&&Math.abs(x%9-q)<2))c=[255,244,196]}const m=Math.hypot(x-w*.2,y-h*.17);if(m<h*.085&&Math.hypot(x-w*.2-h*.04,y-h*.155)>h*.072)c=[255,236,160]}
+    else if(cam.bg==='snow'){c=mix([[64,96,160],[104,142,200],[168,196,232],[214,226,242]],Math.floor(p*9)/9);const hill=h*.70+sin(x*.03+1)*9+sin(x*.011)*12;
+      for(let q=0;q<7;q++){const X=w*(q*.17-.02),H=h*(.20+.07*(q*5%3)),y0=h*.74-H,f=(y-y0)/H;if(f>0&&f<1){const s=f*3%1,hw=H*.30*(f*.55+s*.42);if(Math.abs(x-X)<hw)c=s<.34||hash(x>>2,y>>2)>.9?[236,242,250]:x<X?[52,92,98]:[36,70,84]}}
+      if(y>hill)c=y<hill+5?[250,252,255]:mix([[232,240,250],[198,214,238]],Math.min(1,(y-hill)/(h*.3)));if(hash(x>>1,y>>1)>.988)c=[255,255,255]}
     else if(cam.bg==='dots'){const q=u*2.4,o=Math.floor(y/q)%2*q/2,X=(x+o)%q-q/2,Y=y%q-q/2;c=Math.hypot(X,Y)<u*.52?[255,246,223]:[255,150,176]}
     else if(cam.bg==='check'){const q=u*1.5;c=(Math.floor(x/q)+Math.floor(y/q))%2?[255,217,120]:[255,246,223]}
     else c=mix([[176,226,214],[214,242,232]],Math.floor(p*6)/6);
@@ -194,16 +206,17 @@ function stickers(g,w,h,t){
   const spot=[[.10,.13,2],[.84,.10,1],[.90,.34,2],[.05,.40,1],[.80,.72,1],[.08,.70,2],[.24,.06,1],[.67,.05,2]];
   if(cam.deco==='heart')spot.forEach(([x,y,s],i)=>{put(SPR.heart,w*x+k,h*y+sin(t*2+i)*3+k,k*s,'#7a1830');put(SPR.heart,w*x,h*y+sin(t*2+i)*3,k*s,i%2?'#ff8fab':'#e8334f')});
   if(cam.deco==='star')spot.forEach(([x,y,s],i)=>{if(sin(t*3+i*1.9)>-.5)put(SPR.star,w*x,h*y,k*s,i%2?'#fff8dc':'#ffd23c')});
+  if(cam.deco==='snow')for(let i=0;i<46;i++){const p=(i*.173+t*.05*(1+i%4*.35))%1,q=k,x=((i*.618)%1)*w+sin(t*.8+i)*7,y=p*h*1.05-6;g.fillStyle='#fff';if(i%4)g.fillRect(Math.round(x),Math.round(y),k*(1+i%2),k*(1+i%2));else put(['.X.','XXX','.X.'],x,y,q,'#fff')}
   if(cam.deco==='petal')for(let i=0;i<18;i++){const p=(i*.137+t*.06*(1+i%3*.3))%1;put(SPR.petal,((i*.618)%1)*w+sin(t+i)*8,p*h*1.05-6,k*(i%3?1:2),i%2?'#ffb7cb':'#ff8fae')}
   if(cam.deco==='date'){const d=new Date(),s="'"+[d.getFullYear()%100,d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join(' ');let x=w-(s.length*4)*k*1-6*k;const y=h-12*k;for(const c of s){[...DIG[c]].forEach((b,i)=>{if(b==='1'){g.fillStyle='#ff7a2a';g.fillRect(x+(i%3)*k,y+Math.floor(i/3)*k,k,k)}});x+=4*k}}
 }
 let bgKey='';
 function selfie(t,r,asp,ease){
-  const h=Math.min(420,Math.round(r.height/(r.height>620?2:1.6))),w=Math.round(h*asp),S0=SHOTS[cam.shot],[tz,dist,lift,fov]=S0[1],two=duo&&!SOLO,wide=asp<.62?1.12:1,sway=still?0:1;
-  const vm=mul(persp(fov*wide,asp,.12,30),camera(sin(t*.7)*.006*sway,tz+sin(t*.9)*.004*sway,dist*(two?1.35:1),lift));
-  const cast=two?[['a',-.20],['b',.20]]:[[who,0]],mir=cam.shot==='mirror';
-  const pack=cast.map(([o,x],n)=>{let P=S0[2](still?0:t+n*.4);if(two&&n===0&&!mir&&cam.shot!=='flower')P={...P,aL:[0,-6,0],fL:[-10,0,0],head:[P.head[0],-P.head[1],P.head[2]]};const s={...ALL[o],prop:ALL[o].prop.filter(p=>p!=='coffee'&&p!=='balloon')};
-    return{o,s,B:skeleton(P,ease,o,s),M:mul(mv(x*(mir?1.5:1),0,0),mul(rz(spin),grow(BUILD[o])))}});
+  const h=Math.min(420,Math.round(r.height/(r.height>620?2:1.6))),w=Math.round(h*asp),S0=SHOTS[cam.shot],[tz,dist,lift,fov]=S0[1],two=duo&&!SOLO,wide=asp<.62?1.12:1,sway=still?0:1,kid=who==='c'&&!two,low=kid?.875:two?.95:1;
+  const vm=mul(persp(fov*wide,asp,.12,30),camera(sin(t*.7)*.006*sway,tz*low+sin(t*.9)*.004*sway,dist*(two?asp<1?1.9:1.6:kid?.95:1),lift));
+  const cast=two?[['a',-.33],['c',0],['b',.33]]:[[who,0]],mir=cam.shot==='mirror';
+  const pack=cast.map(([o,x],n)=>{let P=S0[2](still?0:t+n*.4);if(two&&n<2&&!mir&&cam.shot!=='flower')P={...P,aL:[0,-6,0],fL:[-10,0,0],head:[P.head[0],-P.head[1],P.head[2]]};const s={...ALL[o],prop:ALL[o].prop.filter(p=>p!=='coffee'&&p!=='balloon')};
+    return{o,s,B:skeleton(P,ease,o,s),M:mul(mv(x*(mir?1.7:1),two&&o==='c'?-.16:0,0),mul(rz(spin),grow(BUILD[o])))}});
   const room=cam.bg==='room';
   P1.begin(w,h,vm,skeleton({},0,'room',{prop:[],outer:null}),[0,0,0,0]);P1.filter(cam.fil);
   if(room)P1.draw('room',[C.white,C.white],I4(),1.04);
@@ -216,9 +229,9 @@ function selfie(t,r,asp,ease){
   if(cam.deco==='ears')for(const {o,B,M} of pack)bunny(g,w,h,mul(vm,mul(M,B.subarray(3*16,4*16))),o);
   stickers(g,w,h,still?1:t);
 }
-function bunny(g,w,h,m){ // two pixel ears pinned to the top of the head
+function bunny(g,w,h,m,o){ // two pixel ears pinned to the top of the head
   const at=(x,y,z)=>{const c=[0,1,2,3].map(r=>m[r]*x+m[4+r]*y+m[8+r]*z+m[12+r]);return[(c[0]/c[3]+1)*w/2,(1-c[1]/c[3])*h/2]};
-  for(const s of [-1,1]){const a=at(s*.045,-.02,1.755),b=at(s*.085,-.02,1.93),n=Math.max(5,Math.hypot(b[0]-a[0],b[1]-a[1])),wd=n*.20;
+  for(const s of [-1,1]){const up=o==='c'?.055:0,a=at(s*.045,-.02,1.755+up),b=at(s*.085,-.02,1.93+up),n=Math.max(5,Math.hypot(b[0]-a[0],b[1]-a[1])),wd=n*.20;
     for(const [k,c] of [[1.25,'#4a2a1c'],[1,'#fff6f2'],[.5,'#ff9fb6']]){g.fillStyle=c;for(let i=0;i<=n;i++){const p=i/n,q=wd*k*Math.sqrt(Math.max(0,1-(p*1.55-.62)**2/(.93)))*(k<1&&(p<.2||p>.86)?0:1);if(q>0)g.fillRect(Math.round(a[0]+(b[0]-a[0])*p-q),Math.round(a[1]+(b[1]-a[1])*p-(k>1&&p>.95?2:0)),Math.round(q*2),2)}}}
 }
 requestAnimationFrame(frame);
@@ -229,11 +242,11 @@ view.onkeydown=e=>{if(e.key==='ArrowLeft')vel=-.09;else if(e.key==='ArrowRight')
 
 // ---------- thumbnails ----------
 const SHOT={top:[0,1.24,.80,-.35],outer:[0,1.16,1.02,-.35],bottom:[0,.54,1.22,-.35],shoes:[0,.10,.52,-.7],hat:[0,1.70,.36,-.4],eyes:[0,1.612,.27,-.35],prop:[0,1.3,1.0,-.35]};
-const FIT={'outer.coat':[0,.99,1.2],'prop.phones':[0,1.64,.52],'prop.scarf':[0,1.33,.60],'prop.tie':[0,1.26,.50],'prop.cross':[.06,1.20,.72,-.5],'prop.pack':[0,1.26,.52,2.6],'prop.coffee':[-.245,.83,.24],'prop.balloon':[-.27,1.50,1.35],'hat.party':[0,1.80,.36],'hat.crown':[0,1.755,.27],'bottom.shorts':[0,.80,.72],'shoes.boots':[0,.14,.56],'outer.rain':[0,1.08,1.1],'outer.longpuff':[0,.94,1.3],'shoes.hitop':[0,.12,.54]};
+const FIT={'outer.coat':[0,.99,1.2],'prop.phones':[0,1.64,.52],'prop.scarf':[0,1.33,.60],'prop.tie':[0,1.26,.50],'prop.cross':[.06,1.20,.72,-.5],'prop.pack':[0,1.26,.52,2.6],'prop.coffee':[-.245,.83,.24],'prop.balloon':[-.27,1.50,1.35],'hat.party':[0,1.80,.36],'hat.crown':[0,1.755,.27],'bottom.shorts':[0,.80,.72],'shoes.boots':[0,.14,.56],'outer.rain':[0,1.08,1.1],'outer.longpuff':[0,.94,1.3],'shoes.hitop':[0,.12,.54],'shoes.mary':[0,.15,.58],'shoes.ugg':[0,.14,.56],'bottom.pleats':[0,.81,.72],'bottom.denimskirt':[0,.80,.62],'bottom.overall':[0,.74,1.62],'hat.wrap':[0,1.60,.56,-.55],'hat.catb':[0,1.72,.42],'hat.beret':[0,1.75,.44],'hat.muffs':[0,1.66,.52],'prop.knitscarf':[0,1.27,.66],'prop.digi':[0,1.31,.44],'prop.clip':[.05,1.66,.22,-.55],'prop.bagh':[.06,1.18,.74,-.8]};
 function snap(ctx,key,s,o){ // draws one garment, or a whole outfit, into a 2D canvas
   const cv=ctx.canvas,w=o||who; if(!P2)return; const a=cv.width/cv.height;
   if(key){const q=[...(FIT[key]||SHOT[key.split('.')[0]])],yaw=q[3]??SHOT[key.split('.')[0]][3];const v=mul(persp(.30,a,.1,40),camera(0,q[1],q[2]/.27,.12)),c=colorOf(key);P2.begin(cv.width,cv.height,v,REST,[0,0,0,0]);P2.draw(own(key,w),[C[c[0]],C[c[1]],C.black,w],mul(rz(yaw),mv(-q[0],key==='prop.coffee'?.11:0,0)))}
-  else{const v=mul(persp(.30,a,.1,40),camera(0,.93,7.2,.3));P2.begin(cv.width,cv.height,v,REST,[1,.91,.72,1]);for(const [k,c,q,v] of wear(s,w))P2.draw(k,c,mul(rz(-.4),grow(BUILD[w])),1,q,v)}
+  else{const v=mul(persp(.30,a,.1,40),camera(0,w==='c'?.82:.93,w==='c'?6.5:7.2,.3));P2.begin(cv.width,cv.height,v,REST,[1,.91,.72,1]);for(const [k,c,q,v] of wear(s,w))P2.draw(k,c,mul(rz(-.4),grow(BUILD[w])),1,q,v)}
   ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(tcv,0,0);
 }
 
@@ -248,7 +261,7 @@ let mt; const say=m=>{$('msg').textContent=m;$('msg').className='on';clearTimeou
 function changed(big){ if(big&&!still)hop=1; draw(); keep(); }
 function pick(c,i){
   const cat=CAT.find(k=>k.id===c);
-  if(c==='prop'){const had=S.prop.includes(i);S.prop=had?S.prop.filter(x=>x!==i):[...S.prop.filter(x=>!(['coffee','balloon'].includes(i)&&['coffee','balloon'].includes(x))&&!(i==='scarf'&&x==='tie')&&!(i==='tie'&&x==='scarf')&&!(i==='pack'&&x==='cross')&&!(i==='cross'&&x==='pack')),i];if(!had)dyeFor=c+'.'+i;else dyeFor=S.prop.length?c+'.'+S.prop.at(-1):null}
+  if(c==='prop'){const had=S.prop.includes(i);S.prop=had?S.prop.filter(x=>x!==i):[...S.prop.filter(x=>!(['coffee','balloon'].includes(i)&&['coffee','balloon'].includes(x))&&![['scarf','tie','knitscarf'],['pack','cross','bagh']].some(g=>g.includes(i)&&g.includes(x))),i];if(!had)dyeFor=c+'.'+i;else dyeFor=S.prop.length?c+'.'+S.prop.at(-1):null}
   else if(S[c]===i&&cat.none){S[c]=null;dyeFor=null}
   else{S[c]=i;dyeFor=i?c+'.'+i:null}
   changed(true);
@@ -265,7 +278,7 @@ function draw(){
   } else
   if(tab==='hair'){
     for(const k in HAIRS){const cv=el('canvas',{width:96,height:96});const b=press(el('button',{className:'it',onclick(){S.hair=k;changed(true)}},cv,el('span',{textContent:HNAME[k]})),S.hair===k);R.push(b);
-      if(P2){const s={...S,hair:k,hat:null,prop:[]};P2.begin(96,96,mul(persp(.30,1,.1,40),camera(0,1.62,1.75,.05)),REST,[0,0,0,0]);for(const [m,c,q,v] of wear(s))P2.draw(m,c,rz(-.4),1,q,v);cv.getContext('2d').drawImage(tcv,0,0)}}
+      if(P2){const s={...S,hair:k,hat:null,prop:[]};P2.begin(96,96,mul(persp(.30,1,.1,40),camera(0,1.62,who==='c'?2.05:1.75,.05)),REST,[0,0,0,0]);for(const [m,c,q,v] of wear(s))P2.draw(m,c,rz(-.4),1,q,v);cv.getContext('2d').drawImage(tcv,0,0)}}
   } else {
     if(cat.none)R.push(press(el('button',{className:'it',onclick(){S[tab]=null;dyeFor=null;changed(true)}},el('span',{className:'none'}),el('span',{textContent:'안 입기'})),!S[tab]));
     if(cat.none&&(tab==='hat'||tab==='eyes'))R[0].lastChild.textContent='안 쓰기';
@@ -295,7 +308,7 @@ function randomLook(){
 }
 $('sets').append(el('button',{className:'b go',textContent:'셀카',id:'open-cam',onclick:()=>camera_(true)}),el('button',{className:'b go',textContent:'랜덤',onclick:randomLook}),...LOOKS.map(([n,l])=>el('button',{className:'b look',textContent:n,onclick(){put(lookOf(l));dyeFor=firstDye();changed(true)}})));
 const drawPoses=()=>{$('poses').replaceChildren(...Object.entries(POSES).map(([k,[n]])=>press(el('button',{className:'b',id:'pose-'+k,textContent:n,onclick(){pose=k;drawPoses();$('pose-'+k).focus();keep()}}),pose===k)))};
-const drawWho=()=>SOLO?($('who').hidden=true):$('who').replaceChildren(...Object.entries(WHO).map(([k,n])=>press(el('button',{className:'b',id:'who-'+k,textContent:n,onclick(){who=k;S=ALL[k];dyeFor=firstDye();drawWho();$('who-'+k).focus();changed(true)}}),who===k)),press(el('button',{className:'b',id:'who-duo',textContent:'둘이 같이',onclick(){duo=!duo;drawWho();$('who-duo').focus();keep()}}),duo));
+const drawWho=()=>SOLO?($('who').hidden=true):$('who').replaceChildren(...Object.entries(WHO).map(([k,n])=>press(el('button',{className:'b',id:'who-'+k,textContent:n,onclick(){who=k;S=ALL[k];dyeFor=firstDye();drawWho();$('who-'+k).focus();changed(true)}}),who===k)),press(el('button',{className:'b',id:'who-duo',textContent:'다 같이',onclick(){duo=!duo;drawWho();$('who-duo').focus();keep()}}),duo));
 
 // ---------- camera screen ----------
 let saver=null; window.claude?.use?.('downloads').then(d=>{saver=d||null}).catch(()=>{});

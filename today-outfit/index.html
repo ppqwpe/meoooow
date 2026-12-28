@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>오늘 뭐 입지? 옷장 게임</title>
-<meta name="claude:search" content="플레이스테이션 1풍 도트 로우폴리 3D 옷 입히기 게임. 안경 쓴 두 캐릭터에게 옷장에서 상의, 겉옷, 하의, 신발, 모자, 안경, 소품을 골라 입히고 색과 머리색을 바꾼다. 포즈, 랜덤 코디, 코디 저장, 표정과 필터를 고르는 셀카 모드, 네컷 사진이 있는 2000년대 플래시 옷 입히기 게임 스타일. PS1 low-poly dress-up game with a wardrobe.">
+<meta name="claude:search" content="플레이스테이션 1풍 도트 로우폴리 3D 옷 입히기 게임. 세 캐릭터에게 옷장에서 상의, 겉옷, 하의, 신발, 모자, 안경, 소품을 골라 입히고 색과 머리색을 바꾼다. 포즈, 랜덤 코디, 코디 저장, 표정과 필터를 고르는 셀카 모드, 네컷 사진이 있는 2000년대 플래시 옷 입히기 게임 스타일. PS1 low-poly dress-up game with a wardrobe.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ff9fb6">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
@@ -24,7 +24,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .sign{position:absolute;left:12px;top:12px;margin:0;background:var(--cherry);color:#fff;border:var(--line);padding:7px 14px 8px;font:700 24px/1.1 Galmuri14,Galmuri11,sans-serif;pointer-events:none}
 .who{position:absolute;left:12px;top:66px;display:flex;flex-direction:column;gap:6px;width:104px}
 [hidden]{display:none!important}
-.sets{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px;width:112px}
+.sets{position:absolute;right:12px;top:12px;bottom:76px;pointer-events:none;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:6px;width:112px}.sets>*{pointer-events:auto;flex:none}
 .pose{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .b{background:var(--cream);border:var(--line);min-height:44px;padding:6px 12px;box-shadow:0 3px 0 var(--ink);white-space:nowrap}
 .b:active{transform:translateY(3px);box-shadow:none}.b[aria-pressed=true]{background:var(--butter)}
@@ -108,6 +108,6 @@ html,body{overflow:hidden;overscroll-behavior:none}body{-webkit-user-select:none
 <p id="shot-tip">사진을 길게 눌러도 저장할 수 있어요</p><p id="shot-note" role="status"></p>
 <div class="acts"><button class="b go" id="shot-save">저장</button><button class="b" id="shot-share">공유</button><button class="b" id="shot-again">다시 찍기</button></div>
 </dialog>
-<script src="data.js?v=5"></script>
-<script src="game.js?v=5"></script>
+<script src="data.js?v=6"></script>
+<script src="game.js?v=6"></script>
 </body></html>

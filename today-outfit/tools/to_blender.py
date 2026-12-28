@@ -1,5 +1,5 @@
 """data.js -> one .blend per character: body, rig and every garment as its own object.
-usage: python tools/to_blender.py a|b out.blend      (needs bpy 5.3 or run it inside Blender)"""
+usage: python tools/to_blender.py a|b|c out.blend      (needs bpy 5.3 or run it inside Blender)"""
 import bpy,sys,os,re,json,base64,numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__)); who,out=sys.argv[-2:]
 D=json.loads(open(os.path.join(HERE,'..','data.js'),encoding='utf-8').read()[len('window.DRESS='):-1]); js=open(os.path.join(HERE,'..','game.js'),encoding='utf-8').read()
@@ -8,7 +8,7 @@ CAT={}; cur=None
 for m in re.finditer(r"\{id:'(\w+)',name:'([^']+)'|\['(\w+)','([^']+)','(\w+)','(\w+)'\]",js[js.index('const CAT'):js.index('const HAIRS')]):
     if m[1]: cur=m[1]; CAT[cur]=(m[2],[])
     else: CAT[cur][1].append(m.groups()[2:])
-WEAR={'a':{'top.tee','bottom.jeans','shoes.sneakers','eyes.horn'},'b':{'top.tee','outer.puffer','bottom.baggy','shoes.chunky','eyes.wire'}}[who]; HAIR=H['black' if who=='a' else 'cocoa']
+WEAR={'a':{'top.tee','bottom.jeans','shoes.sneakers','eyes.horn'},'b':{'top.tee','outer.puffer','bottom.baggy','shoes.chunky','eyes.wire'},'c':{'top.tee','outer.puffer','bottom.wide','shoes.sneakers','prop.knitscarf'}}[who]; HAIR=H['black' if who=='a' else 'cocoa']
 def ramp(h):
     c=[int(h[i:i+2],16) for i in (1,3,5)]; return [[max(0,min(255,round(v*m+o[i]+(14 if m>1 else 0)))) for i,v in enumerate(c)] for m,o in zip((.4,.6,.8,1,1.2),((-4,-4,10),(-2,-2,8),(0,0,3),(0,0,0),(8,6,-2)))]
 arr=lambda b,t:np.frombuffer(base64.b64decode(b),t)
@@ -24,7 +24,7 @@ bpy.ops.object.mode_set(mode='OBJECT'); rig.show_in_front=True
 for q in 'LR':      # coat tails follow the thighs
     c=rig.pose.bones['skirt.'+q].constraints.new('COPY_ROTATION'); c.target=rig; c.subtarget='thigh.'+q; c.influence=.96; c.target_space=c.owner_space='LOCAL'
 def build(key,label,cols,coll,show):
-    k='b.'+key if who=='b' and 'b.'+key in D['mesh'] else key; m=D['mesh'][k]; t=m['t'] if m['t'][0]!='@' else D['mesh'][m['t'][1:]]['t']
+    k=who+'.'+key if who+'.'+key in D['mesh'] else key; m=D['mesh'][k]; t=m['t'] if m['t'][0]!='@' else D['mesh'][m['t'][1:]]['t']
     R={1:ramp(cols[0]),2:ramp(cols[1]),3:ramp(HAIR),4:D['skin'][who]}; pal=np.array([R[c[0]][c[2]] if c[1]==0 and 0<c[0]<5 and c[2]<5 else c for c in m['pal']],float)
     px=np.ones((m['h'],m['w'],4),np.float32); px[...,:3]=pal[arr(t,'u1')].reshape(m['h'],m['w'],3)/255
     im=bpy.data.images.new(key,m['w'],m['h'],alpha=True); im.pixels.foreach_set(px[::-1].ravel()); im.update(); im.pack()

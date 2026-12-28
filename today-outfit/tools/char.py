@@ -2,10 +2,11 @@ import bpy,os,sys,math,numpy as np
 from mathutils import Vector,Matrix
 from PIL import Image
 WHO=sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else sys.argv[1]; FINAL='final' in sys.argv
-OUT=f'out/{WHO}/'; A=WHO=='a'; os.makedirs(OUT,exist_ok=True); os.makedirs('out/render',exist_ok=True)
+OUT=f'out/{WHO}/'; A=WHO=='a'; CC=WHO=='c'; os.makedirs(OUT,exist_ok=True); os.makedirs('out/render',exist_ok=True)
 R=lambda *c: np.array(c,float)
 SK=R((84,48,44),(134,84,70),(178,122,98),(212,156,126),(234,186,152),(246,210,180)) if A else R((92,54,52),(150,98,88),(196,142,126),(228,178,158),(245,208,188),(253,228,212))
 HR=R((16,13,14),(29,23,23),(45,35,32),(64,49,43),(90,70,59)) if A else R((20,14,14),(36,25,23),(54,38,33),(76,54,45),(104,76,62))
+if CC: SK=R((112,66,62),(170,112,100),(212,156,138),(238,192,170),(251,220,202),(255,237,224)); HR=R((18,13,15),(33,25,26),(50,38,37),(74,57,53),(150,122,108))
 WH=R((112,118,134),(146,151,164),(178,181,188),(206,207,208),(230,229,223))
 DN=R((20,28,48),(30,43,72),(43,61,98),(60,83,126),(84,110,152))
 TL=R((6,44,54),(8,70,80),(12,102,110),(24,136,140),(70,176,172))
@@ -24,6 +25,7 @@ hd,bd,gl=B(),B(),B()
 # ------------------------------------------------------------------ HEAD: one closed grid, no front/back seam
 # row: z(mm above chin), half width, front y, back y   (y forward is negative)
 ROW=[(0,31 if A else 27,-79,20),(8,46 if A else 40,-87,34),(23,58 if A else 52,-85,52),(43,67.5 if A else 62.5,-90,66),(64,73 if A else 69,-88,78),(86,76.5 if A else 72.5,-87,88),(106,76.5 if A else 74,-83,94),(124,77.5 if A else 75.5,-87,97),(148,78,-87,97),(174,76,-79,91),(198,66,-60,75),(215,46,-34,50),(224,20,-10,24)]
+if CC: ROW=[(0,22,-78,18),(8,37,-85,33),(23,52,-85,51),(43,65.5,-88,65),(64,74,-87,77),(86,76.5,-86,88),(106,76.5,-83,94),(124,76.5,-85,97),(148,77.5,-87,97),(174,75.5,-79,91),(198,66,-60,75),(215,46,-34,50),(224,20,-10,24)]
 NZ=len(ROW); N=20; TW,TH=176,80
 RZ=np.array([r[0] for r in ROW],float); TOP=226.
 def surf(th,z):          # th 0=front .. 2pi, any z
@@ -32,8 +34,8 @@ def surf(th,z):          # th 0=front .. 2pi, any z
     k=max(0,1-z/92.); zz=z+k*(y-yf)*.27                 # jaw line climbs towards the ear
     if z<43: x*=1+.05*(1-z/43)*np.clip((y-yf)/60,0,1)
     return np.array([x,y,zz])
-HS=(1.2 if A else 1.23)/1000; Z0=1.492
-def W(p): return (p[0]*HS,p[1]*HS+.012,Z0+p[2]*HS)
+HS=(1.2 if A else 1.60 if CC else 1.23)/1000; VZ=.88 if CC else 1; Z0=1.492
+def W(p): return (p[0]*HS,p[1]*HS+.012,Z0+p[2]*HS*VZ)
 def huv(k,z): return (np.clip(k/N*TW,.4,TW-.4),np.clip((TOP-z)/TOP*TH,.4,TH-.4))
 ids=[[hd.add(W(surf(2*math.pi*k/N,r[0])),'head') for k in range(N)] for r in ROW]
 for i in range(NZ-1):
@@ -46,17 +48,18 @@ for k in range(N):
 def nz(x,y,z): return hd.add(W((x,y,z)),'head')
 def xu(x): return (np.sign(x)*(abs(x)/75.)**(1/.86))      # sin(theta)
 def nuv(x,z): return ((math.asin(np.clip(xu(x),-1,1))/(2*math.pi)*TW)%TW,(TOP-z)/TOP*TH)
-nw=15.5 if A else 17
-b0=nz(0,-86,112);b1=nz(0,-96,92);tip=nz(0,-105.5,73.5);bs=nz(0,-91,63)
+nw=15.5 if A else 9.5 if CC else 17
+b0=nz(0,-86,112);b1=nz(0,-91.5 if CC else -96,92);tip=nz(0,-95.5 if CC else -105.5,75 if CC else 73.5);bs=nz(0,-88 if CC else -91,66 if CC else 63)
+if CC: b0=nz(0,-85,92);b1=nz(0,-89,84)
 for sg in (-1,1):
-    s0=nz(sg*9,-83,108);s1=nz(sg*(11 if A else 12.5),-85,88);wg=nz(sg*nw,-88,70);wb=nz(sg*11,-89,63); T=[(188,116),(200,116),(200,124)]
+    s0=nz(sg*(4.5 if CC else 9),-84 if CC else -83,90 if CC else 108);s1=nz(sg*(11 if A else 7 if CC else 12.5),-85,82 if CC else 88);wg=nz(sg*nw,-86.5 if CC else -88,72 if CC else 70);wb=nz(sg*(6.5 if CC else 11),-87.5 if CC else -89,66 if CC else 63); T=[(188,116),(200,116),(200,124)]
     lit=3.7 if sg<0 else 3.2; col=[(180 if sg<0 else 192,112),(188 if sg<0 else 200,112),(188 if sg<0 else 200,120)]
     for t,u in (((b0,s0,s1),col),((b0,s1,b1),col),((b1,s1,wg),col),((b1,wg,tip),col),((tip,wg,wb),[(204,112),(212,112),(212,120)]),((tip,wb,bs),[(204,112),(212,112),(212,120)])):
         t=list(t); a,b,c=[Vector(hd.v[i]) for i in t]
         if (b-a).cross(c-a).dot(Vector((sg*.6,-1,.05)))<0: t=t[::-1]
         hd.face(t,u)
-# ears
-for sg in (-1,1):
+# ears (the bob covers them)
+for sg in (() if CC else (-1,1)):
     ol=[(11,24),(12,13),(16,7),(24,5),(31,9),(35,18),(34,34),(32,46),(28,52),(22,53),(17,46),(13,36)]
     ep=lambda u,v,o: hd.add(W((sg*(75.5+o),-2+(u-9)*1.05,122-(v-3)*1.05)),'head'); c=ep(23,28,4); e=[ep(u,v,1.5+max(0,u-9)*.55) for u,v in ol]; bk=ep(20,30,-6)
     for k in range(12):
@@ -64,15 +67,19 @@ for sg in (-1,1):
         if sg<0: f=f[::-1];u=u[::-1];h=h[::-1]
         hd.face(f,u); hd.face(h,[(182,102),(190,102),(186,108)])
 # hair shell -------------------------------------------------------------------
-KH=40; TS=[0,.22,.5,.78] if A else [0,.13,.28,.46,.66,.85]
-def edge(a):             # hair edge height (mm) by angle in degrees 0..180
+KH=40; TS=[0,.22,.5,.78] if A else [0,.09,.22,.40,.58,.76,.89,.965] if CC else [0,.13,.28,.46,.66,.85]
+def edge(a):             # hair edge height (mm) by angle in degrees 0..180 (signed for the bob: + is the viewer's right)
+    if CC: return np.interp(abs(a),[0,30,45,54,62,70,110,180],[148,142,134,112,78,66,64,60])      # only the scalp under the locks
     if A: return np.interp(a,[0,20,38,50,58,64,78,84,92,112,124,150,180],[173,172,168,160,140,112,100,112,128,122,72,58,56])
     return np.interp(a,[0,18,36,50,58,66,80,90,104,120,150,180],[139,137,136,130,108,92,86,100,96,60,42,40])
 def off(t): return np.interp(t,[0,.22,.5,.78,1],[3.5,8,12,12,14]) if A else np.interp(t,[0,.13,.28,.46,.66,.85,1],[8,16,23,25,21,18,17])
 r2=np.random.default_rng(9 if A else 21); jag=r2.uniform(-1,1,KH)
 def hz(k,t):
-    a=360*k/KH; a=a if a<=180 else 360-a; e=edge(a); f=(k%2)*(5 if A else 9)*(1 if a<62 else .55)+jag[k%KH]*(2 if A else 3); return e-f+(TOP+2-(e-f))*(t if t else 0)
+    a=360*k/KH; a=a if a<=180 else 360-a; e=edge(360*k/KH if CC and k<=KH/2 else -a if CC else a); f=(k%2)*(5 if A or CC else 9)*(1 if a<62 else .55)+jag[k%KH]*(2 if A else 3); return e-f+(TOP+2-(e-f))*(t if t else 0)
 def hp(k,t):
+    if CC:               # one smooth bell: full at the ears, tucked under at the tips
+        th=2*math.pi*k/KH; z=hz(k,t); d=abs((360*k/KH+180)%360-180); q=np.clip((d-44)/18,0,1); bk=np.clip((d-105)/45,0,1); n=np.array([math.sin(th),-math.cos(th),0])
+        p=surf(th,max(min(z,224),100-24*bk)); u=t**1.6; p=p+n*(np.interp(t,[0,.15,1],[3,7,7])*(1-u*.4)); p[2]=z+15*u; return p
     th=2*math.pi*k/KH; z=hz(k,t); p=surf(th,min(z,224)); o=off(t); n=np.array([math.sin(th),-math.cos(th),0]); u=t**1.6
     p=p+n*o*(1-u*.45); p[2]=(p[2] if z<92 else z)+o*u*1.25; 
     if t>0: p=p+np.array([0,0,1])*r2.uniform(-1.2,1.2)+n*(r2.uniform(-1.5,1.5) if A else 3.2*math.sin(k*math.pi/2+t*19)+r2.uniform(-1.8,1.8))
@@ -83,10 +90,40 @@ def hu(k,t): return (HU+np.clip(k/KH*HWID,.4,HWID-.4),HV+np.clip((1-t)*HH,.4,HH-
 for i in range(len(TS)-1):
     for k in range(KH):
         k2=(k+1)%KH; hd.face([hids[i][k],hids[i][k2],hids[i+1][k2],hids[i+1][k]],[hu(k,TS[i]),hu(k+1,TS[i]),hu(k+1,TS[i+1]),hu(k,TS[i+1])])
-crown=hd.add(W((0,16,TOP+(15 if A else 19))),'head')
+crown=hd.add(W((0,16,TOP+(15 if A or CC else 19))),'head')
 for k in range(KH): hd.face([hids[-1][k],hids[-1][(k+1)%KH],crown],[hu(k,TS[-1]),hu(k+1,TS[-1]),hu(k+.5,1)])
 for k in range(KH):     # underside of the hair edge
     k2=(k+1)%KH; q=[hd.add(W(surf(2*math.pi*j/KH,hz(j%KH,0)+3)),'head') for j in (k,k+1)]; hd.face([hids[0][k2],hids[0][k],q[0],q[1]],[(HU+4,HV+HH-1)]*4)
+LV=166; LW,LHH=22,58     # eight painted lock tiles below the hair sheet
+NL=[0]
+def lock3(d0,z0,o0,w,d1,z1,o1,bulge=4,ridge=5,lean=0,shine=0):
+    """one pointed lock: root angle/height/offset, half width in degrees, tip angle/height/offset"""
+    S=[0,.18,.38,.58,.78,1]; WW=[.62,1,1.06,.94,.64,0]; q=NL[0]%4+(0 if shine else 4); NL[0]+=1; rows=[]
+    def pt(d,z,o):
+        t=math.radians(d); n=np.array([math.sin(t),-math.cos(t),0]); p=surf(t,min(max(z,92),223))+n*o; p[2]=z+np.interp(z,[160,190,210,226],[0,14,20,21]); return p
+    for s_,k in zip(S,WW):
+        d=d0+(d1-d0)*s_**1.15+lean*math.sin(math.pi*s_); z=z0+(z1-z0)*s_; o=o0+(o1-o0)*s_+bulge*math.sin(math.pi*s_)
+        rows.append([pt(d,z,o)] if k==0 else [pt(d-w*k,z+3*k,o-1.5),pt(d,z,o+ridge*min(1,k)),pt(d+w*k,z+3*k,o-1.5)])
+    I=[[hd.add(W(p),'head') for p in r] for r in rows]; u0=q*LW+1; U=(u0,u0+LW/2-1,u0+LW-2); V=[LV+.6+s_*(LHH-1.4) for s_ in S]
+    for i in range(5):
+        for k in range(2):
+            if len(I[i+1])==1: f,u=[I[i][k],I[i+1][0],I[i][k+1]],[(U[k],V[i]),(U[1],V[i+1]),(U[k+1],V[i])]
+            else: f,u=[I[i][k],I[i+1][k],I[i+1][k+1],I[i][k+1]],[(U[k],V[i]),(U[k],V[i+1]),(U[k+1],V[i+1]),(U[k+1],V[i])]
+            hd.face(f,u)
+if CC:                 # a short layered cut built from pointed locks, three layers deep
+    # under layer: long side pieces hugging the cheeks, nape
+    for d,w,d1,z1,o1 in ((57,12,53,36,3),(76,14,68,8,5),(97,14,95,20,9),(118,14,120,28,10),(140,14,144,24,9),(162,14,165,30,8),(180,12,181,20,8)):
+        lock3(d,165,3,w,d1,z1,o1,7)
+        if d<180: lock3(-d,165,3,w,-d1,z1-3,o1,7)
+    # middle layer: shorter, flicking outwards
+    for d,z1 in ((84,66),(110,72),(138,66),(166,72)):
+        lock3(d,178,4,17,d+6,z1,19,7); lock3(-d,178,4,17,-d-6,z1-5,19,7)
+    # fringe: spikes that lean towards the middle, the longest one between the eyes
+    for d,w,d1,z1 in ((-56,9,-52,78),(-43,10,-43,110),(-28,10,-30,118),(-14,10,-9,101),(2,9,7,113),(16,10,21,120),(31,10,33,116),(46,10,46,106),(57,8,53,74)):
+        lock3(d*.86,196,4,w*1.2,d1,z1,7,7,4,-2 if d<0 else 2)
+    # crown layer: a star of broad locks falling from the parting
+    for d,z1 in ((-64,120),(-34,140),(-6,148),(22,142),(52,128),(82,112),(112,106),(144,112),(176,104),(-94,108),(-124,114),(-152,106)):
+        lock3(d,225,10,34,d+(6 if d>0 else -6),z1,19 if abs(d)>50 else 14,7,4,0,1)
 def curl(deg,z,rad,out,tw=0):      # one soft lock: a squashed five-sided ball half sunk in the shell
     a=math.radians(deg); p=surf(a,min(z,222)); n=np.array([math.sin(a),-math.cos(a),.35 if z>190 else 0]); t=np.array([math.cos(a),math.sin(a),0]); up=np.array([0,0,1.]); c=p+n*out; c[2]=z+(6 if z>190 else 0)
     rr=[]
@@ -95,10 +132,10 @@ def curl(deg,z,rad,out,tw=0):      # one soft lock: a squashed five-sided ball h
     a_=hd.add(W(c+up*rad*1.05+t*rad*.2),'head'); b_=hd.add(W(c-up*rad*1.15-t*rad*.25+n*rad*.15),'head'); u0=(deg%360)/360*150+6; v0=HV+14+(z*1.7)%20
     for q in range(5):
         q2=(q+1)%5; hd.face([rr[0][q],rr[0][q2],rr[1][q2],rr[1][q]],[(u0+q*2,v0+7),(u0+q*2+2,v0+7),(u0+q*2+2,v0+2),(u0+q*2,v0+2)]); hd.face([rr[1][q],rr[1][q2],a_],[(u0+q*2,v0+2),(u0+q*2+2,v0+2),(u0+q*2+1,v0)]); hd.face([rr[0][q2],rr[0][q],b_],[(u0+q*2+2,v0+7),(u0+q*2,v0+7),(u0+q*2+1,v0+10)])
-if not A:
+if not A and not CC:
     for q,(dg,z,rad,o) in enumerate([(-54,137,11,9),(-40,143,12,9),(-25,141,12.5,9),(-9,144,12,9),(7,141,13,9),(22,144,12,9),(37,140,12.5,9),(52,137,11,9),(-72,112,11,8),(72,110,11,8),(-84,132,14,15),(84,133,14,15),(-98,118,11,13),(98,116,11,13),(-122,92,13,12),(122,90,13,12),(-145,70,13,10),(145,72,13,10),(-165,58,12,9),(165,60,12,9),(180,64,13,10),(-108,142,15,18),(108,143,15,18),(-135,120,15,18),(135,118,15,18),(-160,100,15,18),(162,102,15,18),(-66,158,13,18),(66,157,13,18),(-30,166,12,18),(32,167,12,18),(0,170,12,18)]): curl(dg,z,rad,o,q*1.3)
-tuft=[(-44,-40,214,-15,-16,12),(-27,-56,222,-9,-22,13),(-9,-62,226,5,-24,15),(10,-60,227,12,-20,12),(29,-54,222,8,-24,14),(46,-38,213,17,-12,11),(-34,-14,230,-14,-10,11),(-12,-26,236,-9,-16,12),(12,-24,237,10,-18,13),(34,-10,230,15,-9,10),(-16,14,236,-10,-4,9),(16,18,235,12,-6,9)] if A else [(-10,14,243,-10,8,9),(8,18,243,10,10,8)]
-if not A:
+tuft=[(-44,-40,214,-15,-16,12),(-27,-56,222,-9,-22,13),(-9,-62,226,5,-24,15),(10,-60,227,12,-20,12),(29,-54,222,8,-24,14),(46,-38,213,17,-12,11),(-34,-14,230,-14,-10,11),(-12,-26,236,-9,-16,12),(12,-24,237,10,-18,13),(34,-10,230,15,-9,10),(-16,14,236,-10,-4,9),(16,18,235,12,-6,9)] if A else [(2,6,256,22,-16,17),(-5,14,255,-20,2,9)] if CC else [(-10,14,243,-10,8,9),(8,18,243,10,10,8)]
+if not A and not CC:
     for q,(dg,z,rad,o) in enumerate([(-45,196,14,18),(-12,202,14,16),(22,200,14,17),(55,194,14,18),(90,192,15,18),(130,196,15,17),(172,194,15,18),(-140,195,15,17),(-95,193,15,18),(-20,222,14,12),(45,223,14,12),(120,222,14,12),(-120,222,14,12),(180,224,13,12)]): curl(dg,z,rad,o,q*1.9)
 for x,y,z,dx,dy,dz in tuft:
     a=[nz(x-13,y,z-9),nz(x+13,y,z-9),nz(x,y+20,z-7),nz(x+dx,y+dy*.7,z-5+dz)]
@@ -115,7 +152,7 @@ def tube(b,rs,vs,u0,u1):
     for i in range(len(rs)-1):
         for k in range(n):
             k2=(k+1)%n; ua=u0+(u1-u0)*k/n; ub=u0+(u1-u0)*(k+1)/n; b.face([rs[i][k],rs[i+1][k],rs[i+1][k2],rs[i][k2]],[(ua,vs[i]),(ua,vs[i+1]),(ub,vs[i+1]),(ub,vs[i])])
-nk_=.056 if A else .051
+nk_=.056 if A else .047 if CC else .051
 tube(hd,[ring(hd,(0,.018,1.575),nk_-.002,nk_-.002,'neck',10),ring(hd,(0,.022,1.495),nk_,nk_,'neck',10),ring(hd,(0,.03,1.425),.070,.066,'spine',10)],[146,154,162],1,63)
 # ------------------------------------------------------------------ glasses
 def gy(x): return np.interp(abs(x),[0,15,45,70,78],[-101,-99,-96,-86,-76])
@@ -213,7 +250,7 @@ bd.v=[(x,y,bz(z)) for x,y,z in bd.v]
 H=np.zeros((256,256,3))
 EYE=MOUTH=''            # selfie expressions swap these two; '' is the everyday face
 def eye_ex(h,sx,z,c):
-    k=EYE
+    k=EYE; z+=4*CC      # her eyes sit a little lower
     if k=='wink': k='happy' if sx<0 else ''
     if k=='happy':
         a=109-((h-33)/15.5)**2*8.5
@@ -241,7 +278,32 @@ def mouth_ex(h,sx,z,c):
         if h<20 and 43<z<=46+max(0,h-12)*.5: return R(140,58,58)
         if 0<sx<14 and 29<z<=43 and ((sx-7)/7)**2+(max(0,37-z)/8)**2<1: return R(240,128,138) if abs(sx-7)>1.6 else R(212,92,108)
     return c
+def face_c(h,sx,z,y):    # soft oval, warm half-moon eyes, rosy lips
+    t=4.0-.8*(1 if y+(z-70)*.55>-20 else 0)-(1.0 if z<3 else 0)-.7*(h<8)*(58<z<62); c=pal(SK,t)
+    q=((h-48)/14)**2+((z-74)/8.5)**2
+    if q<1: c=c*(.72 if q<.45 else .84)+R(246,128,126)*(.28 if q<.45 else .16)
+    c0=c; ed=44+max(0,h-4)**2*.045
+    if h<16 and abs(z-ed)<1.45: c=R(160,70,74)
+    elif h<6 and ed<z<ed+3: c=R(232,140,138)
+    elif h<8 and ed-5<z<ed: c=R(240,146,146) if not (2<sx<8 and z>ed-4) else R(251,184,180)
+    if MOUTH: c=mouth_ex(h,sx,z,c0)
+    lo=124.6 if h<40 else 122
+    if 17<h<48 and lo<z<lo+(5.6 if h<40 else 3): c=HR[3]*.8+SK[1]*.2
+    c1=c; arc=112-((h-33)/17)**2*5; q=((h-33.5)/16)**2+(min(0,z-101)/12.5)**2
+    if 17<h<51 and arc<z<arc+4.6: c=R(40,25,27)
+    elif 48<h<54.5 and arc+2.6<z<arc+6: c=R(58,36,36)
+    elif 18.5<h<49 and z<=arc and q<1:
+        c=R(255,250,246) if z<arc-2.8 else R(228,212,212); ir=((h-33.5)/10)**2+((z-100)/12.5)**2
+        if ir<1: c=R(34,20,22) if z>101 else R(92,54,44) if z>96 else R(150,96,70) if z>91 else R(196,140,104)
+        if ir<1 and abs(h-33.5)<3 and 96<z<=101: c=R(34,20,22)
+        if ir<1 and 101<z<110 and ((sx<0 and 34<h<42) or (sx>0 and 25<h<33)): c=R(255,255,252)
+        if ir<1 and 92<z<96 and ((sx<0 and 25<h<30) or (sx>0 and 37<h<42)): c=R(255,236,220)
+    elif 26<h<42 and z<arc and q<1.4: c=pal(SK,2.6)
+    elif 21<h<49 and arc+5.6<=z<arc+8.2: c=SK[2]*.6+SK[3]*.4
+    if EYE and not (EYE=='wink' and sx>=0): c=eye_ex(h,sx,z,c1)
+    return c
 def facecol(h,sx,z,y,j,i):
+    if CC: return face_c(h,sx,z,y)
     t=4.0-.9*(1 if y+(z-70)*.55>-22 else 0)-(1.0 if z<4 else 0)
     if A: t-=.35*g(h,33,20)*g(z,120,6)
     else: t-=.0
@@ -294,7 +356,7 @@ def paint_face(H):
             th=2*math.pi*(i+.5)/TW; z=TOP-(j+.5)/TH*TOP; k=th/(2*math.pi)*N; k0=int(k); fr=k-k0
             p=surf(2*math.pi*k0/N,z)*(1-fr)+surf(2*math.pi*(k0+1)/N,z)*fr; a=math.degrees(th); a=a if a<=180 else 360-a
             c=facecol(abs(p[0]),p[0],z,p[1],j,i) if a<95 else pal(SK,3.0 if a<150 else 2.9)
-            e=edge(a)
+            e=edge(math.degrees(th)-(360 if th>math.pi else 0) if CC else a)
             if z>e+2: c=HR[1]
             elif z>e-(4 if A else 9) and a<60: c=SK[3]                            # shadow under the fringe
             H[j,i]=c
@@ -304,10 +366,28 @@ for j in range(HH):
     for i in range(HWID):
         t=1-(j+.5)/HH; w=i+2.2*math.sin(j*.11+i*.05); L=lock[int(w/3)%200]*.7+lock2[int(w/7)%200]*.45
         v=1.35+L*.62+(1.15 if A else 1.35)*g(t,.52+.06*lock2[int(w/5)%200],.10)-(.7 if t<.10 else 0)-(.4 if t>.9 else 0)
-        if not A:      # small C-shaped curls instead of straight locks
+        if CC: v=.9+L*.35      # seen only between the locks
+        elif not A:    # small C-shaped curls instead of straight locks
             cy=int(j//14); cx=int((i+8*(cy%2))//16); jx=lock[(cx*7+cy*13)%200]; dx=i+8*(cy%2)-cx*16-8-jx*1.5; dy=(j-cy*14-7)*1.05; r=math.hypot(dx,dy)
             v=1.4+.72*math.sin(r*.72+jx*2.6+dx*.22)*(1 if r<9 else .5)+lock[int((i+3*math.sin(j*.35+cx))/4)%200]*.32+.8*g(t,.58,.15)-(.7 if t<.07 else 0)+lock2[(cx*3+cy*5)%200]*.25
         H[HV+j,HU+i]=pal(HR,v)
+if CC:                 # cel-painted locks: flat colour, ink edges, a zigzag of shine
+    for q in range(8):
+        r_=np.random.default_rng(40+q); zg=[r_.integers(-3,5) for _ in range(8)]; st=[(r_.uniform(3,LW-4),r_.uniform(.30,.55),r_.uniform(.75,1.05)) for _ in range(3)]
+        for j in range(LHH):
+            for i in range(LW):
+                y=j/LHH; x=abs(i-LW/2+.5)/(LW/2); v=3
+                if x>.80 and y>.22: v=2
+                if x>.90 and y>.40: v=1
+                if any(abs(i-a_-(j*.03))<.6 and .62<y<c_ for a_,b_,c_ in st[:2]): v=2 if y<.70 else 1
+                if q<4:
+                    top=17+abs(i%8-4)*1.1+zg[i//4%8]*.3; bot=top+3.5+(3-abs((i+q)%6-3))*2.2
+                    if top<j<bot: v=4
+                    if any(abs(i-c_)<.6 and (j<14+e_ or 30+e_<j<50) for c_,e_ in ((4+q,2),(11,-3),(16-q%2,1))): v=2
+                elif y<.42: v=2 if y>.30 else 1       # tucked under the crown
+                if y>.90: v=2
+                H[LV+j,q*LW+i]=HR[v]
+    H[HV+2:HV+18,28:42]=HR[3]; H[HV+12:HV+18,28:42]=HR[2]      # the stray tuft
 for j in range(32):      # ears, sampled at half res
     for i in range(20):
         u,v=i*2+1,j*2+1; t=3.8; d1=abs(math.hypot((u-23)/11.5,(v-27)/23)-.98); t+=.9*(d1<.13)

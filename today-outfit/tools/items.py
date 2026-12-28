@@ -1,13 +1,14 @@
 """Builds every wearable + the room as palette-indexed PS1 meshes -> data.js"""
 import os,sys,math,json,base64,numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__))
-if len(sys.argv)<2:      # no argument: build both characters and merge them into data.js
+if len(sys.argv)<2:      # no argument: build every character and merge them into data.js
     import subprocess
     parts=[]
-    for who in 'ab': subprocess.check_call([sys.executable,os.path.abspath(__file__),who]); f=os.path.join(HERE,f'part_{who}.json'); parts.append(json.load(open(f))); os.remove(f)
-    parts[0]['mesh'].update(parts[1]['mesh']); parts[0]['face']={'a':parts[0]['face'],'b':parts[1]['face']}; parts[0]['skin']={'a':parts[0]['skin'],'b':parts[1]['skin']}
+    for who in 'abc': subprocess.check_call([sys.executable,os.path.abspath(__file__),who]); f=os.path.join(HERE,f'part_{who}.json'); parts.append(json.load(open(f))); os.remove(f)
+    for q in parts[1:]: parts[0]['mesh'].update(q['mesh'])
+    for n in ('face','skin'): parts[0][n]={w:q[n] for w,q in zip('abc',parts)}
     s='window.DRESS='+json.dumps(parts[0],separators=(',',':'))+';'; open(os.path.join(HERE,'..','data.js'),'w',encoding='utf-8').write(s); print(len(s)//1024,'KB',len(parts[0]['mesh']),'meshes'); sys.exit()
-WHO=sys.argv[1]; sys.argv=['char.py',WHO]; HO=0 if WHO=='a' else 11     # hats sit further out on the fuller hair
+WHO=sys.argv[1]; sys.argv=['char.py',WHO]; HO=dict(a=0,b=11,c=17)[WHO]     # hats sit further out on the fuller hair
 src=open(os.path.join(HERE,'char.py'),encoding='utf-8').read()
 i0=src.index("# ------------------------------------------------------------------ BODY"); i1=src.index("# ------------------------------------------------------------------ TEXTURES"); i2=src.index("BT=np.zeros((256,256,3))")
 head=src[:i0].replace("# hair shell ---","MARK={'hair':len(hd.f)}\n# hair shell ---").replace("tuft=[(-44","MARK['tuft']=len(hd.f)\ntuft=[(-44").replace("# neck\ndef ring","MARK['neck']=len(hd.f)\n# neck\ndef ring")
@@ -297,10 +298,10 @@ def ramen(x,y):        # 라면 거북이: a turtle that carries a bowl of ramen
     if .84<x<1.0 and .28<y<.44: return (GRN,.2)
     for c0 in(-.05,.30):
         if -.98<y<-.62 and abs(x-c0-math.sin(y*14)*.07)<.045: return (WHT,.4)
-def monster(fn,big=False):
+def monster(fn,big=False,size=12.0):
     def pat(part,i,j):
         if part=='F' or part=='B' and big:
-            k=(19 if fn is ramen else 14.5) if big else 12.0; r=fn((i-27.5)/k,(j-(29 if big else 28))/k)
+            k=(19 if fn is ramen else 14.5) if big else size; r=fn((i-27.5)/k,(j-(29 if big else 28))/k)
             if r: return (r[0],r[1],1)
         return (hoodie if big and fn is octo else tee)(part,i,j)
     return pat
@@ -333,7 +334,52 @@ def cardi(part,i,j):
     if part in 'FB' and j>55 or part=='S' and j>28: return (X,-.8 if i%2 else .1,1)
     if part=='F' and 8.5<abs(i-27.5)<12: return (GLD,.8,1) if j%10==5 and i in(17,18) else (X,-.6 if j%2 else 0,1)
     return (M,.45 if (i+(j//2))%3==0 else -.15)
-TOPS=dict(tee=garment(tee,base=3.,fit=.004,sfit=.006,sleeve='short'),stripe=garment(stripe,fit=.004,sfit=0),hoodie=garment(hoodie,fit=.016,sfit=.010,hood=True),check=garment(check,fit=.010,sfit=.003,collar='open'),knit=garment(knit,fit=.012,sfit=.008,neck=.028),jersey=garment(jersey,fit=.016,sfit=.012,sleeve='short'),hawaii=garment(hawaii,fit=.014,sfit=.010,sleeve='short',collar='open'),sweat=garment(sweat,fit=.014,sfit=.010),
+# ---- the bob's closet
+def kitty(x,y):        # 고양이
+    for s_ in(-1,1):
+        if y<-.36 and abs(x-s_*.52)<(y+1.0)*.52 and y>-1: return (PNK,.6) if abs(x-s_*.52)<(y+.78)*.42 else (CRM,1)
+    if el(x,y,0,.10,.86,.66):
+        for s_ in(-1,1):
+            if el(x,y,s_*.36,.04,.11,.15): return (WHT,1) if el(x,y,s_*.36-.04,-.02,.05,.06) else (BLK,0)
+            if el(x,y,s_*.60,.30,.13,.08): return (PNK,.4)
+            if abs(x)>.62 and abs(abs(y-.18)-.07)<.03: return (WOD,.6)
+        if abs(x)<.10-(y-.20)*.9 and .20<y<.30: return (PNK,-.6)
+        if .30<y<.44 and abs(abs(x)-.09-(.44-y)*-.25)<.05: return (WOD,.2)
+        if y<-.28 and abs(x) in() or y<-.30 and int((x+1)*9)%3==0 and abs(x)<.3: return (GLD,.2)
+        return (CRM,1)
+def snowpat(part,i,j):     # knit with a snowman and falling snow
+    c=crew(i,j,part,5)
+    if isinstance(c,tuple): return c
+    if c or part in 'FB' and j>54 or part=='S' and j>27: return (X,-.6 if i%2 else .3,1)
+    if part=='F':
+        x,y=(i-27.5)/9.,(j-31)/13.
+        if el(x,y,0,-.62,.50,.34): return (BLK,0) if abs(abs(x)-.18)<.07 and abs(y+.68)<.06 else (fx('8a3a10','b8521a','e0702a','f29048','f7b27a'),.4) if 0<=x<.30 and abs(y+.54)<.05 else (WHT,1)
+        if -.34<y<-.20 and abs(x)<.44 or .16<x<.36 and -.2<=y<.08: return (RED,.2)
+        if el(x,y,0,.24,.80,.56): return (BLK,0) if abs(x)<.07 and (abs(y-.05)<.05 or abs(y-.35)<.05) else (WHT,1 if x<.4 else .2)
+        if y<-.92 and y>-1.24 and abs(x)<.30 or -.98<y<-.88 and abs(x)<.48: return (BLK,.6)
+    if (i%9==4 and j%10==3) or (i%9==0 and j%10==8): return (WHT,1,1)
+    return (M,.35 if i%4<2 else -.3)
+def heartk(part,i,j):
+    c=crew(i,j,part,5)
+    if isinstance(c,tuple): return c
+    if c or part in 'FB' and j>54 or part=='S' and j>27: return (M,-.8 if i%2 else .2,1)
+    a,b=((i+(7 if (j//11)%2 else 0))%14-6.5)/4.2,(6-(j%11))/4.2+.1
+    if (a*a+b*b-.75)**3-a*a*b**3<0: return (X,.5,1)
+    return (M,.35 if (i+j)%3 else -.1)
+def ribbon(part,i,j):      # blouse with a round collar and a bow
+    if part=='S' and j>26: return (M,-.8 if i%3==0 else .8,1)
+    if part in 'FB':
+        x=abs(i-27.5); d=math.hypot(x/15,(j+3)/(17 if part=='F' else 13))
+        if part=='F':
+            if 1<x<9 and abs(j-13)<1.5+x*.42 and x<8.5: return (X,.9 if abs(j-13)<x*.2 else -.3,1)
+            if x<=1.5 and 11<j<16: return (X,-1,1)
+            if 14<j<26 and abs(x-1.2-(j-14)*.30)<1.5: return (X,.2,1)
+        if d<1: return (WHT,1,1)
+        if d<1.09: return (X,-.2,1)
+        if part=='F' and i in(27,28): return (GLD,.8,1) if j%9==4 and j>20 else (M,-.6,1)
+    return (M,.3)
+TOPS=dict(kitty=garment(monster(kitty,size=15.),base=3.,fit=.010,sfit=.010,sleeve='short'),snowman=garment(snowpat,fit=.016,sfit=.012),heart=garment(heartk,fit=.014,sfit=.012),ribbon=garment(ribbon,base=3.,fit=.012,sfit=.016),
+    tee=garment(tee,base=3.,fit=.004,sfit=.006,sleeve='short'),stripe=garment(stripe,fit=.004,sfit=0),hoodie=garment(hoodie,fit=.016,sfit=.010,hood=True),check=garment(check,fit=.010,sfit=.003,collar='open'),knit=garment(knit,fit=.012,sfit=.008,neck=.028),jersey=garment(jersey,fit=.016,sfit=.012,sleeve='short'),hawaii=garment(hawaii,fit=.014,sfit=.010,sleeve='short',collar='open'),sweat=garment(sweat,fit=.014,sfit=.010),
     toast=garment(monster(toast),base=3.,fit=.012,sfit=.010,sleeve='short'),octo=garment(monster(octo),base=3.,fit=.012,sfit=.010,sleeve='short'),owl=garment(monster(owl),base=3.,fit=.012,sfit=.010,sleeve='short'),yam=garment(monster(yam),base=3.,fit=.012,sfit=.010,sleeve='short'),ramen=garment(monster(ramen,True),base=3.,fit=.018,sfit=.014,sleeve='short'),nordic=garment(nordic,fit=.014,sfit=.012),monhood=garment(monster(octo,True),fit=.016,sfit=.010,hood=True))
 gp=(0,11)
 OUTER=dict(puffer=garment(puffy,fit=.026,sfit=.020,hem=.96,gap=gp,neck=.055,puff=.020,base=2.4),varsity=garment(varsity,fit=.026,sfit=.017,gap=gp,neck=.02),cardi=garment(cardi,fit=.022,sfit=.013,gap=gp),coat=garment(coat,fit=.028,sfit=.018,hem=.46,gap=gp,collar='yes'),longpuff=garment(longpuff,fit=.030,sfit=.022,hem=.34,gap=gp,neck=.06,puff=.018,base=2.4),fleece=garment(fleece,fit=.026,sfit=.018,gap=gp,neck=.045,base=2.8),rain=garment(rain,fit=.028,sfit=.018,hem=.62,gap=gp,hood=True,base=3))
@@ -371,6 +417,44 @@ def short(i,j): return (M,-1.5,1) if j==59 or i in(9,22) else (M,.3)
 JG=[r if r[2]>.1 else (.110,.010,.10,.050,.058) for r in [(x,y,z,a*(1.16 if .3<z<.95 else 1.02),b*(1.12 if .3<z<.95 else 1.0)) for x,y,z,a,b in LS]]
 def jog(i,j): return (M,-.9 if i%2 else .1,1) if j>58 else (WHT,1,1) if (i in(1,30) and 1<j<9) else (M,.2)
 BOTTOMS=dict(jeans=pants(jean),baggy=pants(bagj,BG,st=FBG),shorts=pants(short,k=1.05,cut=.52,flare=.022,base=2.8),cargo=pants(plain,k=1.12,boxes=True),slacks=pants(slack,k=.98,st=FP[4:],base=2.),track=pants(track,k=1.07,st=FP),pajama=pants(pj,k=1.10,st=FP[4:],base=2.8),wide=pants(jean,BG,st=FBG),jogger=pants(jog,JG,st=FP))
+def skirt(pat,hem=.62,wide=.10,pleat=.010,n=24):
+    o=G(64,48); rs=[]; Z=[(1.02,.150,.100,0),(.95,.178,.122,.3),(.86,.178+wide*.42,.122+wide*.42,.7),((hem+.86)/2-.01,.178+wide*.75,.122+wide*.78,1),(hem,.178+wide,.122+wide,1.2)]
+    for z,rx_,ry_,k in Z:
+        r=[]
+        for q in range(n):
+            a=2*math.pi*q/n; e=pleat*k*(1 if q%2 else -1); x=math.sin(a)*(rx_+e); r.append(o.add((x,-math.cos(a)*(ry_+e),z),'hips' if z>.9 or abs(x)<.05 else 'skirt.L' if x>0 else 'skirt.R'))
+        rs.append(r)
+    o.tube(rs,[1,7,16,28,39.6],.2,63.8); o.tube([rs[-1],[o.add((v[0]*.9,v[1]*.9,hem+.05),o.g[i],) for i in rs[-1] for v in [o.v[i]]]],[41,44],.2,63.8)
+    o.paint(0,0,64,40,lambda i,j:T(pat(i,j)[0],2.8+pat(i,j)[1])); o.paint(0,40,64,8,lambda i,j:T(pat(i,30)[0],.4)); return o
+def plaid(i,j):
+    if j<5: return (M,-.9)
+    f=(i%5.333)/5.333; sh=-1.0 if f<.2 else .7 if f>.72 else 0
+    if j in(20,21) or i%16 in(5,6): return (X,sh*.6+.3)
+    if j in(29,) or i%16==13: return (WHT,sh*.5)
+    return (M,sh)
+def denims(i,j):
+    if j in(5,37) : return (GLD,.3)
+    if i%32==0 or i in(1,63): return (M,-1.2)
+    return (M,.4+(1. if abs((i%64)-32)>22 and 12<j<30 else 0))
+_S=skirt
+def overall():             # dungarees: wide legs, a bib and two straps
+    o=pants(bagj,BG,st=FBG); o2=o; YF=lambda x,z:-(np.interp(z,[.93,1.08,1.20,1.31,1.39],[.128,.128,.128,.126,.112])+.010)*max(0,1-(abs(x)/.20)**2.4)**.5
+    P=[[o.add((x*w,YF(x*w,z),z),'hips' if z<1.1 else 'spine') for x in(-1,-.5,0,.5,1)] for z,w in((.93,.165),(1.02,.150),(1.10,.112),(1.20,.104),(1.315,.098))]
+    for a in range(4):
+        for k in range(4): o.face([P[a][k],P[a][k+1],P[a+1][k+1],P[a+1][k]],[(33+k*7,79-a*3.4),(40+k*7,79-a*3.4),(40+k*7,75.6-a*3.4),(33+k*7,75.6-a*3.4)])
+    bw=[[o.add((x*w,-YF(x*w,z)-.002,z),'hips' if z<1.1 else 'spine') for x in(1,.5,0,-.5,-1)] for z,w in((.93,.165),(1.02,.150),(1.10,.10),(1.18,.05))]
+    for a in range(3):
+        for k in range(4): o.face([bw[a][k],bw[a][k+1],bw[a+1][k+1],bw[a+1][k]],[(4,60),(6,60),(6,58),(4,58)])
+    for z0,z1,w in((.93,1.02,.165),):       # hips, round the sides
+        for sg in(-1,1):
+            q=[o.add((sg*x,y,z),'hips') for x,y,z in((.165,YF(.165,z0),z0),(.190,0,z0),(.165,-YF(.165,z0),z0),(.150,YF(.15,z1),z1),(.180,0,z1),(.150,-YF(.15,z1),z1))]
+            for a,b in((0,1),(1,2)): o.face([q[a],q[b],q[b+3],q[a+3]],[(4,60),(6,60),(6,58),(4,58)])
+    for sg in(-1,1):
+        a=[[o.add((sg*(x+d),y,z),'spine') for d in(-.016,.016)] for x,y,z in((.078,-.140,1.30),(.092,-.124,1.385),(.100,-.075,1.442),(.098,.02,1.478),(.080,.092,1.425),(.045,.122,1.30),(.02,.128,1.17))]
+        for i in range(6): o.face([a[i][0],a[i][1],a[i+1][1],a[i+1][0]],[(4,60),(6,60),(6,58),(4,58)])
+        b=[o.add((sg*.078+dx,-.148,z),'spine') for dx,z in((-.018,1.272),(.018,1.272),(.018,1.308),(-.018,1.308))]; o.face(b,[(50,24)]*4)
+    o.paint(32,65,32,15,lambda i,j:T(GLD,3) if (i in(1,28) or j==1) and (i+j)%2 else T(M,1) if 8<i<21 and j in(3,) or i in(8,20) and 3<j<9 else T(M,2.8)); o.paint(48,20,8,8,lambda i,j:T(GLD,3.6)); return o
+BOTTOMS.update(pleats=skirt(plaid),denimskirt=skirt(denims,hem=.60,wide=.045,pleat=0,n=16),overall=overall())
 # ---------------------------------------------------------------- skin: hands, arms, legs
 body=G(64,80)
 for sg,sd in ((-1,'R'),(1,'L')):
@@ -378,11 +462,11 @@ for sg,sd in ((-1,'R'),(1,'L')):
     h=[body.ring((sg*x,y,z),r1,r2,'hand.'+sd,6) for x,y,z,r1,r2 in ((.256,-.034,.878,.022,.028),(.261,-.044,.82,.024,.050),(.262,-.052,.77,.022,.049),(.256,-.060,.715,.019,.040),(.246,-.064,.675,.012,.024))]; body.tube(h,[32.5,37,39.5,44,47],.3,15.7); body.cap(h[-1],(sg*.242,-.066,.664),'hand.'+sd,(4,46))
     th=[body.add((sg*(x-.055),y-.004,zz+.012),'hand.'+sd) for x,y,zz in [(.302,-.060,.848),(.326,-.064,.838),(.314,-.05,.785),(.294,-.108,.79),(.314,-.112,.785),(.302,-.092,.755),(.294,-.114,.735)]]
     for f in ([0,1,4,3],[1,2,5,4],[2,0,3,5],[3,4,6],[4,5,6],[5,3,6]): body.face([th[i] for i in f],[(1,33),(3,33),(3,36),(1,36)][:len(f)])
-    lg=[body.ring((sg*x,y+(.012 if z<.45 and z>.1 else 0),z),r1*kk,r2*kk,('thigh.' if z>.45 else 'shin.')+sd,8) for (x,y,z,r1,r2),kk in zip(LS[1:],(.8,.8,.8,.80,.82,.62,.40))]; body.tube(lg,[1,14,28,42,50,62,78],20,40)
+    lg=[body.ring((sg*x,y+(.006 if z<.45 and z>.1 else 0),z),r1*kk,r2*kk,('thigh.' if z>.45 else 'shin.')+sd,8) for (x,y,z,r1,r2),kk in zip(LS[1:],(.8,.8,.76,.72,.76,.62,.40))]; body.tube(lg,[1,14,28,42,50,62,78],20,40)
 body.paint(0,0,16,32,lambda i,j:T(SKN,2.7+.4*(i<3 or i>13)-.8*g(i/16,.5,.2))); body.paint(0,32,16,16,lambda i,j:T(SKN,2.7-1.3*(j>=7 and i%8 in(2,4,6)))); body.paint(18,0,24,80,lambda i,j:T(SKN,2.7-.8*g((i-2)/20,.5,.2)-1.0*(39<j<44 and (i<4 or i>19))))
 # ---------------------------------------------------------------- shoes
 PROF=[(.088,.034,.040,.085),(.05,.042,.045,.10),(-.03,.047,.051,.098),(-.11,.052,.057,.078),(-.172,.046,.050,.058),(-.200,.026,.029,.040)]
-def shoe(pal_,Q=(1,1,.022,0),x=.116,shaft=0,extra=None,toe=None):
+def shoe(pal_,Q=(1,1,.022,0),x=.116,shaft=0,wd=1,extra=None,toe=None):
     o=G(48,48)
     for sg,sd in ((-1,'R'),(1,'L')):
         x0=sg*x; sr=[]
@@ -394,7 +478,7 @@ def shoe(pal_,Q=(1,1,.022,0),x=.116,shaft=0,extra=None,toe=None):
                 a,b=i*6+.2,i*6+6; o.face([sr[i][k],sr[i+1][k],sr[i+1][k+1],sr[i][k+1]],[(a,vv[k]),(b,vv[k]),(b,vv[k+1]),(a,vv[k+1])] if k!=2 else [(32,a/2),(32,b/2),(47,b/2),(47,a/2)])
         for e in (0,5): o.face(sr[e],[(2+q*3,vv[q]) for q in range(6)])
         if shaft: 
-            r=[o.ring((sg*xx,yy,z),rx,ry,b_+sd,8) for xx,yy,z,rx,ry,b_ in ((.116,.03,.07,.052,.062,'foot.'),(.112,.022,.14,.056,.066,'shin.'),(.106,.016,shaft,.066,.074,'shin.'))]; r.append(o.ring((sg*.106,.016,shaft-.03),.05,.056,'shin.'+sd,8)); o.tube(r,[46,42,34,33],.3,30)
+            r=[o.ring((sg*xx,yy,z),rx*wd,ry*wd,b_+sd,8) for xx,yy,z,rx,ry,b_ in ((.116,.03,.07,.052,.062,'foot.'),(.112,.022,.14,.056,.066,'shin.'),(.106,.016,shaft,.066,.074,'shin.'))]; r.append(o.ring((sg*.106,.016,shaft-.03),.05,.056,'shin.'+sd,8)); o.tube(r,[46,42,34,33],.3,30)
         if extra: extra(o,sg,sd,x0)
     pal_(o); return o
 def sneak(o): o.paint(0,0,32,32,lambda i,j:T(WHT,4-(j==24)*2) if j>=24 else T(M,2.6+(1 if j in(8,9) else 0)-(1.3 if i%12==0 else 0))); o.paint(32,0,16,16,lambda i,j:T(WHT,4) if 5<j<12 and j%2==0 and 3<i<13 else T(M,2.7))
@@ -407,7 +491,9 @@ def bun(o): o.paint(0,0,32,32,lambda i,j:T(M,3.2-(j>26)*1.2+(.8 if (i*5+j*3)%11=
 def ears(o,sg,sd,x0):
     for e in(-1,1):
         c=(x0+e*.026+sg*.03,-.10); a=[o.add((c[0]+dx,c[1]+dy,z),'foot.'+sd) for dx,dy,z in ((-.016,0,.09),(.016,0,.09),(.020+e*.01,.03,.15),(e*.016,.05,.20),(-.020+e*.01,.03,.15))]; o.face(a,[(4,41),(12,41),(14,38),(8,34),(1,38)])
-SHOES=dict(sneakers=shoe(sneak),chunky=shoe(chunk,(1.22,1.2,.050,.030),.122),hitop=shoe(hitop,(1.05,1.04,.032,.006),shaft=.19),boots=shoe(boot,(1.06,1.05,.03,.008),shaft=.25),slides=shoe(slide,(1.05,1.03,.03,-.006),shaft=.17),loafers=shoe(loaf,(1,1.08,.018,-.004)),bunny=shoe(bun,(1.2,1.0,.03,.02),extra=ears))
+def mary(o): o.paint(0,0,32,32,lambda i,j:T(BLK,.8) if j>=28 else T(M,2.7+(1 if j in(6,7) and 8<i<20 else 0)+(.8 if i>24 and j<12 else 0))); o.paint(32,0,16,16,lambda i,j:T(GLD,3.4) if j in(6,7) and i in(3,4) else T(M,3.3) if j in(6,7) or j>9 else T(X,3.4)); o.paint(0,32,32,16,lambda i,j:T(X,3.6-(i%4==0)*.7) if j>1 else T(X,4))
+def ugg(o): o.paint(0,0,32,32,lambda i,j:T(WOD,1.4) if j>=27 else T(M,2.7-(i==14)*1.2)); o.paint(32,0,16,16,lambda i,j:T(M,2.9-(i==8)*1.0)); o.paint(0,32,32,16,lambda i,j:T(X,3.2+(.8 if (i*5+j*3)%7<2 else -.6 if (i*3+j*5)%8<2 else 0)) if j<6 else T(M,2.7-(i in(0,16))*1.2))
+SHOES=dict(mary=shoe(mary,(.98,.96,.024,-.004),shaft=.30),ugg=shoe(ugg,(1.16,1.0,.030,.012),shaft=.27,wd=1.17),sneakers=shoe(sneak),chunky=shoe(chunk,(1.22,1.2,.050,.030),.122),hitop=shoe(hitop,(1.05,1.04,.032,.006),shaft=.19),boots=shoe(boot,(1.06,1.05,.03,.008),shaft=.25),slides=shoe(slide,(1.05,1.03,.03,-.006),shaft=.17),loafers=shoe(loaf,(1,1.08,.018,-.004)),bunny=shoe(bun,(1.2,1.0,.03,.02),extra=ears))
 # ---------------------------------------------------------------- head: skin / hair / tufts
 def sub(a,b,name):
     o=G(256,256); mp={}
@@ -491,7 +577,38 @@ for s_ in(-1,1):
     fl=[[trapper.add(W((s_*(xx+HO),yy,z)),'head',True) for yy in(-20,30)] for xx,z in((88,112),(98,84),(94,52),(84,44))]
     for q in range(3): trapper.face([fl[q][0],fl[q][1],fl[q+1][1],fl[q+1][0]],[(2,24.5+q*3),(14,24.5+q*3),(14,27.5+q*3),(2,27.5+q*3)])
 trapper.paint(0,0,48,24,lambda i,j:T(M,2.7-(1.2 if i%12==0 else 0))); trapper.paint(0,24,48,10,lambda i,j:T(X,2.8+(.8 if (i*5+j*3)%7<2 else -.7 if (i*3+j*5)%8<2 else 0)))
-HATS=dict(trapper=trapper,beanie=beanie,cap=cap,bucket=bucket,frog=frog,party=party,crown=crown)
+catb=G(48,40); dome(catb,150,104,19,topz=16); cuff(catb,150,102,24,26,(24.3,33.7))
+for s_ in(-1,1):
+    c_=np.array([s_*56.,-4,TOP+12+HO*1.1]); b_=[catb.add(W(c_+np.array(q)*[s_,1,1]),'head',True) for q in((-27,-12,2),(27,-10,-22),(22,14,-20),(-24,14,2))]; tp_=catb.add(W(c_+np.array((s_*9.,0,48))),'head',True)
+    for k in range(4): catb.face([b_[k],b_[(k+1)%4],tp_],[(2,39),(10,39),(6,35)] if k==0 else [(14,39),(18,39),(16,36)])
+catb.paint(0,0,48,24,lambda i,j:T(M,2.7+(.9 if i%3==0 else -.4))); catb.paint(0,24,48,10,lambda i,j:T(M,3.1+(.7 if i%3==0 else -.6)-(j>7))); catb.paint(0,34,12,6,lambda i,j:T(X,3) if abs(i-6)<(j+1)*.55 else T(M,3)); catb.paint(12,34,10,6,lambda i,j:T(M,2.6))
+beret=G(48,40); o_=beret; rr=[]
+for z,r_,sh in((166,84,0),(178,103,2),(196,112,7),(216,98,12),(228,56,15)):
+    rr.append([o_.add(W((-sh+(r_+HO)*math.sin(2*math.pi*k/16),6-(r_+HO)*1.05*math.cos(2*math.pi*k/16),z+22+(r_*.16)*math.sin(2*math.pi*k/16)+10*math.cos(2*math.pi*k/16)*-.6)),'head',True) for k in range(16)])
+o_.tube(rr,[27,23,16,8,2],.2,47.8); c_=o_.add(W((-16,6,256)),'head',True)
+for k in range(16): o_.face([rr[-1][k],rr[-1][(k+1)%16],c_],[(k*3,2),(k*3+3,2),(k*3+1.5,.4)])
+hballs(o_,(-17,6,262),6,(30,33,33,36)); o_.paint(0,0,48,40,lambda i,j:T(M,2.8+(.9 if 9<j<12 else 0)-(j>22)*1.3))
+muffs=G(48,40); arc=[]
+for k in range(9):
+    a=math.pi*(k/8)-math.pi/2; arc.append([muffs.add(W((math.sin(a)*(98+HO+d),y,112+math.cos(a)*(TOP+24+HO+d-112))),'head',True) for d in(0,-7) for y in(-7,11)])
+for i in range(8):
+    for q in((0,1),(2,3),(0,2),(1,3)): muffs.face([arc[i][q[0]],arc[i][q[1]],arc[i+1][q[1]],arc[i+1][q[0]]],[(1,1),(1,4),(5,4),(5,1)])
+for s_ in(-1,1): hballs(muffs,(s_*(94+HO),2,104),30,(0,10,20,30),10)
+muffs.paint(0,0,8,8,lambda i,j:T(X,3)); muffs.paint(0,8,24,24,lambda i,j:T(M,3.+(.9 if (i*5+j*3)%7<2 else -.9 if (i*3+j*5)%8<2 else 0)))
+wrap=G(64,48)          # a knit muffler worn over the head, snow and all
+rr=[]
+for y,rx_,rz_,F_ in((-66,97,104,2.35),(-34,106,117,2.4),(10,110,122,2.55),(56,102,112,2.8),(92,76,84,3.1),(112,36,44,3.14)):
+    rr.append([wrap.add(W(((rx_+HO)*math.sin(q),y+(18 if abs(q)>1.7 else 0)*(y<0),(118 if abs(q)<1.7 else 112)+(rz_+HO*.6)*math.cos(q))),'head',True) for q in np.linspace(-F_,F_,15)])
+for i in range(5):
+    for k in range(14): wrap.face([rr[i][k],rr[i][k+1],rr[i+1][k+1],rr[i+1][k]],[(k*4.5,i*6+.2),(k*4.5+4.5,i*6+.2),(k*4.5+4.5,i*6+6),(k*4.5,i*6+6)])
+c_=wrap.add(W((0,118,118)),'head',True)
+for k in range(14): wrap.face([rr[-1][k],rr[-1][k+1],c_],[(k*4.5,30),(k*4.5+4,30),(k*4.5+2,31)])
+inn=[wrap.add(W(((97+HO-9)*math.sin(q),-60,(118 if abs(q)<1.7 else 112)+(104-9+HO*.6)*math.cos(q))),'head',True) for q in np.linspace(-2.35,2.35,15)]
+for k in range(14): wrap.face([inn[k],inn[k+1],rr[0][k+1],rr[0][k]],[(k*4.5,33),(k*4.5+4.5,33),(k*4.5+4.5,36),(k*4.5,36)])
+nk=[wrap.ring((0,.010+d,z),rx_,ry_,'neck',14,.95) for z,rx_,ry_,d in((1.418,.112,.112,0),(1.440,.142,.142,0),(1.475,.146,.150,-.002),(1.505,.132,.140,-.002),(1.522,.108,.112,0))]; wrap.tube(nk,[47,43,40,37,36.4],.2,62.8)
+rs_=np.random.default_rng(12); SN=rs_.random((48,64))
+wrap.paint(0,0,64,48,lambda i,j:T(WHT,4) if j<22 and 14<i<50 and SN[j//1,i]>.90 else T(M,3.4+(.6 if i%3==0 else -.7 if i%3==1 else 0)) if j<36 else T(M,3.4+(.9 if (j+i//5)%4==0 else -.7 if (j+i//5)%4==2 else 0)))
+HATS=dict(catb=catb,beret=beret,muffs=muffs,wrap=wrap,trapper=trapper,beanie=beanie,cap=cap,bucket=bucket,frog=frog,party=party,crown=crown)
 # ---------------------------------------------------------------- eyewear
 def gmesh(kind):
     o=G(16,16)
@@ -553,7 +670,43 @@ coffee=G(24,16); cr=[coffee.ring((-.250,-.112,z),r_,r_,'hand.R',8) for z,r_ in((
 balloon=G(32,24); s0=[balloon.add((-.27+dx,-.10,z),'hand.R',True) for z,dx in((.80,-.002),(.80,.002),(1.64,.002),(1.64,-.002))]; balloon.face(s0,[(30,20)]*4); bl=[balloon.ring((-.27,-.10,z),r_,r_,'hand.R',10,raw=True) for z,r_ in((1.64,.012),(1.69,.075),(1.78,.125),(1.88,.135),(1.97,.09))]; balloon.tube(bl,[15,12,9,5,2],.2,27.8); balloon.cap(bl[-1],(-.27,-.10,2.005),'hand.R',(3,1),True); balloon.paint(0,0,28,16,lambda i,j:T(WHT,4) if 22<i<25 and 4<j<8 else T(M,3.2-(j>10)*.8+(j<3)*.6)); balloon.paint(28,16,4,8,lambda i,j:T(WHT,3))
 phone=G(24,16); phone.box((-.286,-.108,.625),(-.214,-.092,.775),'hand.R',dict([('F',(0,0,8,15)),('B',(0,0,8,15)),('*',(10,2,14,8))]))      # for the mirror selfie
 phone.paint(0,0,8,16,lambda i,j:T(SKY,4) if (i,j) in((1,12),(1,10)) else T(BLK,2 if (i in(1,2,3) and j>8) else 3)); phone.paint(8,0,8,16,lambda i,j:T(BLK,1))
-PROPS=dict(phone=phone,phones=phones,scarf=scarf,tie=tie,cross=cross,pack=pack,coffee=coffee,balloon=balloon)
+# big ribbed knit muffler: three soft rolls, one tail in front
+knitscarf=G(64,64); ks=[knitscarf.ring((0,.012,z),a_,b_,'neck',14,.95) for z,a_,b_ in((1.408,.108,.108),(1.424,.140,.138),(1.448,.146,.146),(1.466,.134,.134),(1.482,.143,.143),(1.503,.137,.138),(1.516,.118,.120),(1.508,.096,.098))]; knitscarf.tube(ks,[23,20,15,12,9,5,2,.4],.2,63.8)
+for sg_,x_,L_ in((1,.072,(1.44,1.36,1.22,1.08,.99)),(-1,.058,(1.44,1.37,1.27,1.19))):
+    ps=[[knitscarf.add((sg_*x_+d*(1+.15*q),(-.150 if q else -.120)+e-.004*q,z),'spine' if z>1.05 else 'hips') for d,e in((-.040,0),(.040,.006),(.040,.034),(-.040,.028))] for q,z in enumerate(L_)]
+    for i in range(len(ps)-1):
+        for k in range(4): knitscarf.face([ps[i][k],ps[i][(k+1)%4],ps[i+1][(k+1)%4],ps[i+1][k]],[(0,26+i*8),(16,26+i*8),(16,34+i*8),(0,34+i*8)])
+    knitscarf.face(ps[-1],[(0,57),(16,57),(16,58),(0,58)])
+knitscarf.paint(0,0,64,24,lambda i,j:T(M,3.3+(.7 if (j+i//6)%4==0 else -.8 if (j+i//6)%4==2 else .1)-(1.2 if j in(11,12,22,23) else 0)))
+knitscarf.paint(0,24,18,40,lambda i,j:T(M,3.4+(.8 if i%3==0 else -.7 if i%3==1 else 0)))
+# little digital camera on a neck strap
+digi=G(48,32)
+for s_ in(-1,1):
+    a=[[digi.add((s_*(x+d),y,z),'spine') for d in(-.006,.006)] for x,y,z in((.02,.105,1.43),(.082,.05,1.482),(.100,-.06,1.445),(.092,-.128,1.36),(.062,-.150,1.24))]
+    for i in range(4): digi.face([a[i][0],a[i][1],a[i+1][1],a[i+1][0]],[(1,29),(3,29),(3,31),(1,31)])
+digi.box((-.066,-.192,1.150),(.066,-.150,1.242),'spine',dict([('F',(0,0,26,18)),('*',(28,0,40,10))]),raw=False)
+lr=[[digi.add((.012+r_*math.sin(2*math.pi*k/10),y,1.194+r_*math.cos(2*math.pi*k/10)),'spine') for k in range(10)] for r_,y in((.031,-.192),(.030,-.212),(.022,-.212))]; digi.tube(lr,[20,24,27],.2,25.8); digi.cap(lr[-1],(.012,-.206,1.194),'spine',(34,14))
+digi.box((-.052,-.182,1.242),(-.030,-.164,1.252),'spine',(28,18,32,22),raw=False)
+digi.paint(0,0,26,18,lambda i,j:T(WHT,4) if 2<i<8 and 2<j<6 else T(X,3) if 18<i<24 and j in(3,4) else T(M,3.2-(j>14)*1.1-(j==9 and i<7)*1.5)); digi.paint(28,0,12,10,lambda i,j:T(M,2.7)); digi.paint(0,19,26,9,lambda i,j:T(WHT,2.4-(j>4)*.8+(i%5==0))); digi.paint(30,10,10,8,lambda i,j:T(SKY,1) if (i+j)%5 else T(SKY,4)); digi.paint(28,18,6,6,lambda i,j:T(X,3)); digi.paint(0,28,6,4,lambda i,j:T(BLK,2))
+# star hair clips, on the viewer's right
+clip=G(16,16)
+for dg,z,r_ in((41,150,13),(53,134,10)):
+    a=math.radians(dg); o_=W(surf(a,z)+np.array([math.sin(a),-math.cos(a),.1])*(20+HO*.5)); t_=np.array([math.cos(a),math.sin(a),0]); u_=np.array([0,0,1.]); n_=np.array([math.sin(a),-math.cos(a),0])
+    pt=[clip.add(np.array(o_)+(t_*math.sin(math.pi*k/5+.2)+u_*math.cos(math.pi*k/5+.2))*HS*r_*(1 if k%2==0 else .48),'head',True) for k in range(10)]; m_=clip.add(np.array(o_)+n_*HS*5,'head',True)
+    for k in range(10): clip.face([pt[k],pt[(k+1)%10],m_],[(2+k%2*3,12),(5-k%2*3,12),(4,3)])
+clip.paint(0,0,16,16,lambda i,j:T(M,3.8-(j>9)*1.0))
+bagh=G(48,32)          # heart shoulder bag
+hp_=[(16*math.sin(q)**3/16,(13*math.cos(q)-5*math.cos(2*q)-2*math.cos(3*q)-math.cos(4*q))/16) for q in np.linspace(0,2*math.pi,14,endpoint=False)]
+fr_=[[bagh.add((x_,.0+a*.095,.90+b*.092),'hips') for a,b in hp_] for x_ in(.262,.205)]
+for f_,k_ in((fr_[0],0),(fr_[1],1)):
+    m_=bagh.add((.274 if k_==0 else .198,0,.905),'hips')
+    for k in range(14): k2=(k+1)%14; U_=lambda q:(15+hp_[q][0]*13,15-hp_[q][1]*13); bagh.face([f_[k],f_[k2],m_],[U_(k),U_(k2),(15,15)])
+bagh.tube([fr_[0],fr_[1]],[4,12],33,47)
+for pth in([(-.10,.06,1.452),(-.03,-.115,1.405),(.05,-.172,1.28),(.13,-.178,1.12),(.205,-.07,.99)],[(-.10,.06,1.452),(-.06,.135,1.36),(.04,.155,1.20),(.14,.145,1.05),(.205,.07,.99)]):
+    a=[[bagh.add((x+d*.6,y,z+d),'spine' if z>1.0 else 'hips') for d in(-.010,.010)] for x,y,z in pth]
+    for i in range(4): bagh.face([a[i][0],a[i][1],a[i+1][1],a[i+1][0]],[(34,20),(34,24),(44,24),(44,20)])
+bagh.paint(0,0,32,32,lambda i,j:T(M,3.0+(1 if math.hypot(i-9,j-9)<3 else 0)-(j>20)*.8)); bagh.paint(32,0,16,16,lambda i,j:T(M,2)); bagh.paint(32,18,16,8,lambda i,j:T(X,3))
+PROPS=dict(knitscarf=knitscarf,digi=digi,clip=clip,bagh=bagh,phone=phone,phones=phones,scarf=scarf,tie=tie,cross=cross,pack=pack,coffee=coffee,balloon=balloon)
 # ---------------------------------------------------------------- room
 room=G(256,256); RB=lambda a,b,uv,g='hips':room.box(a,b,g,uv)
 def quad(p,uv,g='hips'): room.face([room.add(q,g,True) for q in p],uv)
@@ -639,14 +792,15 @@ def pack_(o,amb=.62,flat=False):
     b=lambda a,ty:base64.b64encode(np.array(a,ty).tobytes()).decode()
     return dict(p=b(P,'<i2'),u=b(Uv,'<u2'),b=b(Bn,'u1'),s=b(Sh,'u1'),i=b(I,'<u2'),w=o.W,h=o.H,t=b(idx.reshape(-1),'u1'),pal=pal.tolist())
 D=dict(bones=[[*[round(c,4) for c in JO[n][0]],JO[n][1]] for n in BONES],names=BONES,skin=[[int(v) for v in c] for c in SK[1:]],mesh={})
+PRE='' if WHO=='a' else WHO+'.'
 def put(cat,d,amb=.62):
-    for k,o in d.items(): D['mesh'][('' if WHO=='a' else 'b.')+cat+'.'+k]=pack_(o,amb)
+    for k,o in d.items(): D['mesh'][PRE+cat+'.'+k]=pack_(o,.88 if k in('knitscarf','wrap') else amb)
 put('head',HEAD,.76)
-for k in ('hair','tuft','neck'): D['mesh'][('' if WHO=='a' else 'b.')+'head.'+k]['t']='@'+('' if WHO=='a' else 'b.')+'head.skin'   # one shared head sheet
+for k in ('hair','tuft','neck'): D['mesh'][PRE+'head.'+k]['t']='@'+PRE+'head.skin'   # one shared head sheet
 put('hat',HATS,.66);put('eyes',EYES,.9)
 if WHO=='a':
     put('top',TOPS);put('outer',OUTER);put('bottom',BOTTOMS);put('shoes',SHOES,.7);put('prop',PROPS,.7);D['mesh']['body']=pack_(body,.7);D['mesh']['room']=pack_(room,.80,True)
-else: put('prop',{'phones':phones},.7)
+else: put('prop',{'phones':phones,'clip':clip},.7)
 D['face']={}
 for n_,F_ in FACES.items():
     pal,idx=np.unique(F_.reshape(-1,3).round().astype(int),axis=0,return_inverse=True); D['face'][n_]=dict(w=TW,h=TH,pal=pal.tolist(),t=base64.b64encode(idx.reshape(-1).astype('u1').tobytes()).decode())
