@@ -6,7 +6,7 @@ const NAMES = {white:'흰색',black:'검정',gray:'회색',red:'빨강',orange:'
 const DYE = ['white','black','gray','red','orange','yellow','green','teal','blue','navy','sky','pink','purple','brown','beige'];
 // [id, name, main colour, accent colour]
 const CAT = [
- {id:'top',name:'상의',items:[['tee','반팔 티','white','black'],['stripe','스트라이프 티','white','navy'],['hoodie','후드티','gray','white'],['check','체크 셔츠','red','yellow'],['knit','꽈배기 니트','beige','brown'],['jersey','축구 유니폼','blue','white'],['hawaii','하와이안 셔츠','teal','pink'],['sweat','외계인 맨투맨','purple','green'],['toast','식빵 공룡 티','sky','white'],['octo','구름 문어 티','navy','white'],['owl','선인장 부엉이 티','orange','white'],['yam','우주 고구마 티','black','white'],['monhood','문어 빅프린트 후드','black','white'],['nordic','버건디 니트','wine','white']]},
+ {id:'top',name:'상의',items:[['tee','반팔 티','white','black'],['stripe','스트라이프 티','white','navy'],['hoodie','후드티','gray','white'],['check','체크 셔츠','red','yellow'],['knit','꽈배기 니트','beige','brown'],['jersey','축구 유니폼','blue','white'],['hawaii','하와이안 셔츠','teal','pink'],['sweat','외계인 맨투맨','purple','green'],['toast','식빵 공룡 티','sky','white'],['octo','구름 문어 티','navy','white'],['owl','선인장 부엉이 티','orange','white'],['yam','우주 고구마 티','black','white'],['monhood','문어 빅프린트 후드','black','white'],['ramen','라면 거북이 빅티','teal','white'],['nordic','버건디 니트','wine','white']]},
  {id:'outer',name:'겉옷',none:1,items:[['puffer','숏패딩','teal','black'],['longpuff','롱패딩','black','white'],['fleece','뽀글이','beige','brown'],['varsity','야구점퍼','navy','beige'],['cardi','가디건','green','beige'],['coat','롱코트','brown','black'],['rain','노란 우비','yellow','white']]},
  {id:'bottom',name:'하의',items:[['jeans','청바지','denim','white'],['baggy','배기 바지','orange','white'],['wide','와이드 청바지','denim','white'],['jogger','조거 팬츠','gray','white'],['shorts','반바지','beige','white'],['cargo','카고 바지','green','white'],['slacks','슬랙스','black','white'],['track','트레이닝 바지','navy','white'],['pajama','잠옷 바지','sky','white']]},
  {id:'shoes',name:'신발',items:[['sneakers','스니커즈','black','white'],['chunky','청키 운동화','orange','yellow'],['hitop','하이탑','red','white'],['boots','워커','brown','black'],['slides','삼선 슬리퍼','navy','white'],['loafers','로퍼','brown','black'],['bunny','토끼 슬리퍼','pink','white']]},
@@ -25,7 +25,7 @@ const ALL_LOOKS = [
  ['겨울',{top:'knit',outer:'coat',bottom:'jeans',shoes:'boots',hat:'beanie',prop:['scarf']}],
  ['잠옷',{top:'stripe',outer:'cardi',bottom:'pajama',shoes:'bunny',prop:[]}],
  ['한파',{top:'monhood',outer:'longpuff',bottom:'jogger',shoes:'hitop',hat:'trapper',prop:[]}],
- ['몬스터',{top:'toast',bottom:'wide',shoes:'chunky',hat:'cap',prop:['cross']}],
+ ['몬스터',{top:'ramen',bottom:'wide',shoes:'chunky',hat:'cap',prop:['cross']}],
  ['니트',{top:'nordic',bottom:'wide',shoes:'hitop',prop:[]}],
  ['뽀글이',{top:'owl',outer:'fleece',bottom:'jogger',shoes:'chunky',hat:'cap',prop:['cross'],c:{'top.owl':['white','white'],'hat.cap':['green','white']}}],
  ['파티',{top:'sweat',bottom:'track',shoes:'sneakers',hat:'party',eyes:'heart',prop:['balloon']}]];
@@ -33,7 +33,7 @@ const ALL_LOOKS = [
 const SOLO = document.documentElement.dataset.who || null;
 const CLOSET = {
  a:{top:'tee stripe hoodie check knit jersey hawaii sweat',outer:'varsity cardi coat rain',bottom:'jeans shorts cargo slacks track pajama',shoes:'sneakers boots slides loafers bunny',hat:'beanie cap bucket frog party crown',eyes:'horn sun heart',prop:'scarf tie cross pack coffee balloon',looks:'기본 출근 캠퍼스 휴가 겨울 잠옷 파티'},
- b:{top:'tee toast octo owl yam monhood nordic hoodie stripe',outer:'puffer longpuff fleece varsity',bottom:'baggy wide jogger cargo track',shoes:'chunky hitop sneakers boots slides',hat:'beanie trapper cap bucket',eyes:'wire sun heart',prop:'phones scarf cross pack coffee balloon',looks:'기본 스트릿 한파 몬스터 니트 뽀글이'}}[SOLO];
+ b:{top:'tee ramen toast octo owl yam monhood nordic hoodie stripe',outer:'puffer longpuff fleece varsity',bottom:'baggy wide jogger cargo track',shoes:'chunky hitop sneakers boots slides',hat:'beanie trapper cap bucket',eyes:'wire sun heart',prop:'phones scarf cross pack coffee balloon',looks:'기본 스트릿 한파 몬스터 니트 뽀글이'}}[SOLO];
 if (CLOSET) for (const c of CAT) if (c.items) { const w=CLOSET[c.id].split(' '); c.items=w.map(i=>c.items.find(k=>k[0]===i)); }
 const item = (c,i) => CAT.find(k=>k.id===c).items.find(k=>k[0]===i);
 const $ = i => document.getElementById(i);
@@ -86,19 +86,20 @@ function Painter(cv){
   for(const n in A)gl.enableVertexAttribArray(A[n]);gl.enable(gl.DEPTH_TEST);
   const buf={},tex={};
   const vb=(d,t)=>{const o=gl.createBuffer();gl.bindBuffer(t||gl.ARRAY_BUFFER,o);gl.bufferData(t||gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);return o};
-  const mesh=k=>buf[k]||(m=>buf[k]={p:vb(m.p),u:vb(m.u),b:vb(m.b),s:vb(m.s),i:vb(m.i,gl.ELEMENT_ARRAY_BUFFER),n:m.i.length})(MESH[k]);
+  const HIDE={arms:[4,5,6,10,11,12,20],upper:[4,10]};   // bones whose triangles are left out under outerwear
+  const mesh=(k,v)=>buf[k+(v||'')]||(m=>{let ix=m.i;if(v){const o=[];for(let i=0;i<ix.length;i+=3)if(!HIDE[v].includes(m.b[ix[i]])&&!HIDE[v].includes(m.b[ix[i+1]])&&!HIDE[v].includes(m.b[ix[i+2]]))o.push(ix[i],ix[i+1],ix[i+2]);ix=new Uint16Array(o)}return buf[k+(v||'')]={p:vb(m.p),u:vb(m.u),b:vb(m.b),s:vb(m.s),i:vb(ix,gl.ELEMENT_ARRAY_BUFFER),n:ix.length}})(MESH[k]);
   const texture=(k,cols)=>{const id=k+'|'+cols.join();if(tex[id])return tex[id];const m=MESH[k],R=[0,ramp(cols[0]),ramp(cols[1]),ramp(cols[2]||cols[0]),D.skin[cols[3]||'a']],pal=m.pal.map(c=>c[1]===0&&c[0]>0&&c[0]<5&&c[2]<5?R[c[0]][c[2]]:c),o=new Uint8Array(m.w*m.h*4);
     if(k==='room'&&SOLO==='b')for(let i=0;i<pal.length;i++){const q=REPAINT[pal[i].map(v=>v.toString(16).padStart(2,'0')).join('')];if(q)pal[i]=rgb('#'+q)}
     for(let i=0;i<m.t.length;i++){const c=pal[m.t[i]];o[i*4]=c[0];o[i*4+1]=c[1];o[i*4+2]=c[2];o[i*4+3]=255}
     const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,m.w,m.h,0,gl.RGBA,gl.UNSIGNED_BYTE,o);for(const [a,b] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);return tex[id]=t};
   return {gl,pose(b){gl.uniformMatrix4fv(U.B,false,b)},begin(w,h,view,bones,bg){if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}gl.viewport(0,0,w,h);gl.clearColor(...bg);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(U.V,false,view);gl.uniformMatrix4fv(U.B,false,bones);gl.uniform2f(U.R,w,h);gl.uniform1i(U.T,0)},
-    draw(k,cols,model,lum=1,squeeze=1){const m=mesh(k);gl.uniformMatrix4fv(U.M,false,model);gl.uniform1f(U.A,lum);gl.uniform2f(U.K,squeeze,1);gl.bindTexture(gl.TEXTURE_2D,texture(k,cols));
+    draw(k,cols,model,lum=1,squeeze=1,hide){const m=mesh(k,hide);gl.uniformMatrix4fv(U.M,false,model);gl.uniform1f(U.A,lum);gl.uniform2f(U.K,squeeze,1);gl.bindTexture(gl.TEXTURE_2D,texture(k,cols));
       const at=(n,s,t,z)=>{gl.bindBuffer(gl.ARRAY_BUFFER,m[n]);gl.vertexAttribPointer(A[n],s,t,z,0,0)};at('p',3,gl.SHORT,true);at('u',2,gl.UNSIGNED_SHORT,true);at('b',1,gl.UNSIGNED_BYTE,false);at('s',1,gl.UNSIGNED_BYTE,true);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.i);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0)}};
 }
 
 // ---------- poses: bone -> [x,y,z] degrees, about its joint ----------
-const BN=['hips','spine','neck','head','aR','fR','hR','tR','sR','oR','aL','fL','hL','tL','sL','oL','dL','dR'];
+const BN=['hips','spine','neck','head','aR','fR','hR','tR','sR','oR','aL','fL','hL','tL','sL','oL','dL','dR','kL','kR','hood'];
 const sin=Math.sin, holding=s=>s.prop.includes('coffee')||s.prop.includes('balloon');
 const POSES={
  idle:['차렷',t=>({spine:[sin(t*1.6)*.8,0,0],head:[sin(t*1.6+.6)*1.2,0,sin(t*.5)*7],aL:[0,-3+sin(t*1.6),0],aR:[0,3-sin(t*1.6),0],fL:[-14,0,0],fR:[-10,0,0]})],
@@ -109,9 +110,12 @@ const POSES={
  dance:['댄스',t=>{const a=sin(t*7),q=Math.abs(sin(t*7));return{z:-q*.03,hips:[0,a*5,a*8],spine:[0,-a*9,0],head:[q*7,a*8,0],aL:[-34,-52-a*30,0],aR:[-34,52-a*30,0],fL:[-74,22,0],fR:[-74,-22,0],tL:[-q*13,-6-a*4,0],tR:[-q*13,6-a*4,0],sL:[q*24,0,0],sR:[q*24,0,0],oL:[-q*10,0,0],oR:[-q*10,0,0]}}]};
 const RAD=Math.PI/180;
 let door=0; const last={};
+const BULK={longpuff:13,puffer:11,fleece:7,coat:7,rain:7,varsity:6,cardi:4};   // thick sleeves push the arms out
 function skeleton(P,smooth,w,s){
+  const push=BULK[s.outer]||0; if(push){P={...P};for(const [n,d] of [['aL',-1],['aR',1]]){const v=P[n]||[0,0,0];if(Math.abs(v[1])<30)P[n]=[v[0],v[1]+d*Math.max(0,push-Math.abs(v[1])*.4),v[2]]}}
   const out=new Float32Array(NB*16),W=[]; if(holding(s)&&P.aR&&pose!=='cheer'&&pose!=='dance'){P={...P,aR:[4,9,0],fR:[s.prop.includes('coffee')?-72:-18,0,0],hR:[s.prop.includes('coffee')?66:14,0,0]}}
-  const cur={},L=last[w]; for(const n of BN){const v0=P[n]||[0,0,0],l=smooth&&L?L[n]:v0;cur[n]=v0.map((v,i)=>l[i]+(v-l[i])*(smooth||1))} if(smooth)last[w]=cur;
+const cur={},L=last[w]; for(const n of BN){const v0=P[n]||[0,0,0],l=smooth&&L?L[n]:v0;cur[n]=v0.map((v,i)=>l[i]+(v-l[i])*(smooth||1))} if(smooth)last[w]=cur;
+  cur.kL=cur.tL.map(v=>v*.96); cur.kR=cur.tR.map(v=>v*.96);      // coat tails follow the thighs
   D.bones.forEach(([x,y,z,p],i)=>{let r=cur[BN[i]];if(BN[i]==='dL')r=[0,0,-door*112];if(BN[i]==='dR')r=[0,0,door*112];
     const m=mul(mv(x,y,z),mul(rz(r[2]*RAD),mul(ry(r[1]*RAD),mul(rx(r[0]*RAD),mv(-x,-y,-z)))));W[i]=p<0?m:mul(W[p],m);out.set(W[i],i*16)});
   return out;
@@ -120,11 +124,11 @@ const REST=(()=>{const o=new Float32Array(NB*16);for(let i=0;i<NB;i++)o.set(I4()
 
 // ---------- what to draw for an outfit ----------
 function wear(s,o=who){
-  const L=[],h=HAIRS[s.hair],w=C.white,add=(k,sq)=>{const c=colorOf(k,s);L.push([own(k,o),[C[c[0]],C[c[1]],h,o],sq||1])};
-  for(const k of ['head.skin','head.neck','head.hair','body'])L.push([own(k,o),[w,w,h,o],1]);
+  const L=[],h=HAIRS[s.hair],w=C.white,add=(k,sq,hide)=>{const c=colorOf(k,s);L.push([own(k,o),[C[c[0]],C[c[1]],h,o],sq||1,hide])};
+  for(const k of ['head.skin','head.neck','head.hair','body'])L.push([own(k,o),[w,w,h,o],1,k==='body'&&s.outer?'upper':'']);
   if(!s.hat||s.hat==='party'||s.hat==='crown')L.push([own('head.tuft',o),[w,w,h,o],1]);
-  add('bottom.'+s.bottom);add('top.'+s.top,s.outer?.93:1);add('shoes.'+s.shoes);
-  if(s.outer)add('outer.'+s.outer);if(s.hat)add('hat.'+s.hat);if(s.eyes)add('eyes.'+s.eyes);for(const p of s.prop)add('prop.'+p);
+  add('bottom.'+s.bottom);add('top.'+s.top,s.outer?.93:1,s.outer?'arms':'');add('shoes.'+s.shoes);
+  if(s.outer)add('outer.'+s.outer);if(s.hat)add('hat.'+s.hat);if(s.eyes)add('eyes.'+s.eyes);for(const p of s.prop)add('prop.'+p,s.outer&&(p==='cross'||p==='pack')?(BULK[s.outer]>10?1.24:1.13):1);
   return L;
 }
 const view=$('view'), P1=Painter(view), tcv=document.createElement('canvas'), P2=Painter(tcv);
@@ -139,9 +143,9 @@ function frame(now){
   const turn=still?0:(1-(1-hop)**2)*Math.PI*2*(hop>0?1:0);
   const dist=(asp<.9?5.4:4.7)*(duo&&asp<.8?1.12:1), vm=mul(persp(.50,asp,.3,30),camera(asp>1.15?-.18:0,.99,dist*(asp<.62?1.25:1),.55));
   const cast=duo?[['a',-.36],['b',.36]]:[[who,0]], pack=cast.map(([o,x])=>{const f=POSES[pose][1](still?0:t+(o==='a'?0:.35)),me=o===who;return{o,B:skeleton(f,.22,o,ALL[o]),M:mul(mv(x,-.05,(f.z||0)+(me?Math.sin(hop*Math.PI)*.10:0)),mul(rz(spin+(me?turn:0)),grow(BUILD[o])))}});
-  P1.begin(w,h,vm,pack[0].B,[1,.87,.62,1]);
+  P1.begin(w,h,vm,skeleton({},0,'room',{prop:[],outer:null}),[1,.87,.62,1]);   // the room stays still while people move
   P1.draw('room',[C.white,C.white],I4(),1.04);
-  for(const {o,B,M} of pack){P1.pose(B);for(const [k,c,q] of wear(ALL[o],o))P1.draw(k,c,M,1,q)}
+  for(const {o,B,M} of pack){P1.pose(B);for(const [k,c,q,v] of wear(ALL[o],o))P1.draw(k,c,M,1,q,v)}
 }
 requestAnimationFrame(frame);
 view.onpointerdown=e=>{drag=e.clientX;vel=0;view.setPointerCapture(e.pointerId)};
@@ -155,7 +159,7 @@ const FIT={'outer.coat':[0,.99,1.2],'prop.phones':[0,1.64,.52],'prop.scarf':[0,1
 function snap(ctx,key,s,o){ // draws one garment, or a whole outfit, into a 2D canvas
   const cv=ctx.canvas,w=o||who; if(!P2)return; const a=cv.width/cv.height;
   if(key){const q=[...(FIT[key]||SHOT[key.split('.')[0]])],yaw=q[3]??SHOT[key.split('.')[0]][3];const v=mul(persp(.30,a,.1,40),camera(0,q[1],q[2]/.27,.12)),c=colorOf(key);P2.begin(cv.width,cv.height,v,REST,[0,0,0,0]);P2.draw(own(key,w),[C[c[0]],C[c[1]],C.black,w],mul(rz(yaw),mv(-q[0],key==='prop.coffee'?.11:0,0)))}
-  else{const v=mul(persp(.30,a,.1,40),camera(0,.93,7.2,.3));P2.begin(cv.width,cv.height,v,REST,[1,.91,.72,1]);for(const [k,c,q] of wear(s,w))P2.draw(k,c,mul(rz(-.4),grow(BUILD[w])),1,q)}
+  else{const v=mul(persp(.30,a,.1,40),camera(0,.93,7.2,.3));P2.begin(cv.width,cv.height,v,REST,[1,.91,.72,1]);for(const [k,c,q,v] of wear(s,w))P2.draw(k,c,mul(rz(-.4),grow(BUILD[w])),1,q,v)}
   ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(tcv,0,0);
 }
 
@@ -178,7 +182,7 @@ function draw(){
   const cat=CAT.find(c=>c.id===tab), R=[];
   if(tab==='hair'){
     for(const k in HAIRS){const cv=el('canvas',{width:96,height:96});const b=press(el('button',{className:'it',onclick(){S.hair=k;changed(true)}},cv,el('span',{textContent:HNAME[k]})),S.hair===k);R.push(b);
-      if(P2){const s={...S,hair:k,hat:null,prop:[]};P2.begin(96,96,mul(persp(.30,1,.1,40),camera(0,1.62,1.75,.05)),REST,[0,0,0,0]);for(const [m,c,q] of wear(s))P2.draw(m,c,rz(-.4),1,q);cv.getContext('2d').drawImage(tcv,0,0)}}
+      if(P2){const s={...S,hair:k,hat:null,prop:[]};P2.begin(96,96,mul(persp(.30,1,.1,40),camera(0,1.62,1.75,.05)),REST,[0,0,0,0]);for(const [m,c,q,v] of wear(s))P2.draw(m,c,rz(-.4),1,q,v);cv.getContext('2d').drawImage(tcv,0,0)}}
   } else {
     if(cat.none)R.push(press(el('button',{className:'it',onclick(){S[tab]=null;dyeFor=null;changed(true)}},el('span',{className:'none'}),el('span',{textContent:'안 입기'})),!S[tab]));
     if(cat.none&&(tab==='hat'||tab==='eyes'))R[0].lastChild.textContent='안 쓰기';

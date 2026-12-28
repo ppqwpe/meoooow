@@ -7,7 +7,7 @@ if len(sys.argv)<2:      # no argument: build both characters and merge them int
     for who in 'ab': subprocess.check_call([sys.executable,os.path.abspath(__file__),who]); f=os.path.join(HERE,f'part_{who}.json'); parts.append(json.load(open(f))); os.remove(f)
     parts[0]['mesh'].update(parts[1]['mesh']); parts[0]['skin']={'a':parts[0]['skin'],'b':parts[1]['skin']}
     s='window.DRESS='+json.dumps(parts[0],separators=(',',':'))+';'; open(os.path.join(HERE,'..','data.js'),'w',encoding='utf-8').write(s); print(len(s)//1024,'KB',len(parts[0]['mesh']),'meshes'); sys.exit()
-WHO=sys.argv[1]; sys.argv=['char.py',WHO]; HO=0 if WHO=='a' else 6     # hats sit further out on the fuller hair
+WHO=sys.argv[1]; sys.argv=['char.py',WHO]; HO=0 if WHO=='a' else 11     # hats sit further out on the fuller hair
 src=open(os.path.join(HERE,'char.py'),encoding='utf-8').read()
 i0=src.index("# ------------------------------------------------------------------ BODY"); i1=src.index("# ------------------------------------------------------------------ TEXTURES"); i2=src.index("BT=np.zeros((256,256,3))")
 head=src[:i0].replace("# hair shell ---","MARK={'hair':len(hd.f)}\n# hair shell ---").replace("tuft=[(-44","MARK['tuft']=len(hd.f)\ntuft=[(-44").replace("# neck\ndef ring","MARK['neck']=len(hd.f)\n# neck\ndef ring")
@@ -19,7 +19,7 @@ class Vector(np.ndarray):   # just enough of mathutils to build the head without
     def dot(a,b): return float(np.dot(np.asarray(a),np.asarray(b)))
 exec(head); exec(tex)
 def bz(z): return float(np.interp(z,[0,.93,1.39,1.46,1.6],[0,1.005,1.415,1.478,1.6]))
-BONES=['hips','spine','neck','head','upper.R','fore.R','hand.R','thigh.R','shin.R','foot.R','upper.L','fore.L','hand.L','thigh.L','shin.L','foot.L','doorL','doorR']
+BONES=['hips','spine','neck','head','upper.R','fore.R','hand.R','thigh.R','shin.R','foot.R','upper.L','fore.L','hand.L','thigh.L','shin.L','foot.L','doorL','doorR','skirt.L','skirt.R','hood']
 def J(x,y,z): return [x,y,bz(z)]
 JO={'hips':(J(0,0,.95),-1),'spine':(J(0,0,1.12),0),'neck':(J(0,.03,1.41),1),'head':(J(0,.02,1.49),2)}
 for sg,sd in ((-1,'R'),(1,'L')):
@@ -27,6 +27,7 @@ for sg,sd in ((-1,'R'),(1,'L')):
     JO['upper.'+sd]=(J(sg*.165,.012,1.385),1);JO['fore.'+sd]=(J(sg*.238,.006,1.07),o);JO['hand.'+sd]=(J(sg*.256,-.034,.875),o+1)
     JO['thigh.'+sd]=(J(sg*.085,0,.93),0);JO['shin.'+sd]=(J(sg*.105,0,.445),o+3);JO['foot.'+sd]=(J(sg*.117,.012,.08),o+4)
 DX=(-1.34,-.30); DY=.56
+JO['skirt.L']=(JO['thigh.L'][0],0);JO['skirt.R']=(JO['thigh.R'][0],0);JO['hood']=(JO['spine'][0],1)
 JO['doorL']=([DX[0],DY,0],-1);JO['doorR']=([DX[1],DY,0],-1)
 # ---------------------------------------------------------------- palettes: sentinels M (main) and X (accent) are recoloured live
 M=[np.array((1,0,i),float) for i in range(5)]; X=[np.array((2,0,i),float) for i in range(5)]; HAIR=[np.array((3,0,i),float) for i in range(5)]
@@ -85,7 +86,7 @@ def garment(pat,fit=0,hem=.93,sleeve='long',sfit=0,slv=None,gap=(),n=12,W=128,H=
         k=0 if c[2]>1.44 else (.5 if c[2]>1.41 else 1); rows.append([c,rx+fit*k,(ry[0]+fit*.8*k,ry[1]+fit*.8*k),g_])
     rows[-1][0]=(0,0,hem) if hem>=.90 else rows[-1][0]
     if hem<.90:
-        for z,e in ((.78,.006),(.64,.014),(hem,.024)):
+        for z,e in ((.78,.024),(.64,.046),(.50,.058),(hem,.064)):
             if z>=hem: rows.append([(0,0,z),.180+fit+e,(.132+fit+e,.124+fit+e),'hips'])
     if puff:
         nr=[]
@@ -95,7 +96,12 @@ def garment(pat,fit=0,hem=.93,sleeve='long',sfit=0,slv=None,gap=(),n=12,W=128,H=
                 q=rows[i+1]; nr.append([tuple((np.array(r[0])+np.array(q[0]))/2),max(r[1],q[1])+puff,(max(r[2][0],q[2][0])+puff,max(r[2][1],q[2][1])+puff),r[3]])
         rows=nr
     zt=1.475; zb=rows[-1][0][2]; wm=max(r[1] for r in rows)+.002
-    rs=[o.ring(c,rx,ry,g_,n,.86) for c,rx,ry,g_ in rows]; CUR['s']=[(zt-r[0][2])/(zt-zb)*60 for r in rows][1::2] if puff else []
+    if fit>.018: rows[0][1]+=.014; rows[0][2]=tuple(v+.014 for v in rows[0][2])
+    rs=[o.ring(c,rx,ry,g_,n,.86) for c,rx,ry,g_ in rows]
+    for r_,row in zip(rs,rows):         # coat tails swing with the legs
+        if row[0][2]<.86:
+            for q in r_: o.g[q]='skirt.L' if o.v[q][0]>.03 else 'skirt.R' if o.v[q][0]<-.03 else 'hips'
+    CUR['s']=[(zt-r[0][2])/(zt-zb)*60 for r in rows][1::2] if puff else []
     for i in range(len(rs)-1):
         for k in range(n):
             if k in gap: continue
@@ -117,18 +123,21 @@ def garment(pat,fit=0,hem=.93,sleeve='long',sfit=0,slv=None,gap=(),n=12,W=128,H=
             l=L[-1]; inn=o.ring((sg*(l[0]+sfit*.4-.002),l[1],l[2]+.03),l[3]*.8,l[4]*.8,('upper.' if sleeve=='short' else 'fore.')+sd,8); o.tube([rr[-1],inn],[93,94],.3,15.7)
         o.paint(0,60,16,32,lambda i,j:(lambda r:T(r[0],base+r[1]+(folds(FS,i,j) if len(r)<3 else 0)))(pat('S',i,j)))
         o.paint(0,92,16,4,lambda i,j:T(pat('S',i,29)[0],0))
-    c,rx,ry,g_=rows[-1]; inn=o.ring((0,0,c[2]+.035),rx*.86,(ry[0]*.86,ry[1]*.86),g_,n,.86); o.tube([rs[-1],inn],[93,94],1,15,gap)
+    c,rx,ry,g_=rows[-1]; inn=o.ring((0,0,c[2]+.035),rx*.93,(ry[0]*.93,ry[1]*.93),g_,n,.86)
+    if c[2]<.86:
+        for q in inn: o.g[q]='skirt.L' if o.v[q][0]>.03 else 'skirt.R' if o.v[q][0]<-.03 else 'hips'
+    o.tube([rs[-1],inn],[93,94],1,15,gap)
     if collar:      # fold-over collar
         a=o.ring((0,.024,1.455),.080,.070,'neck',n,.95); b=o.ring((0,.026,1.490),.072,.066,'neck',n,.95); d=o.ring((0,.018,1.432),.108,(.098,.080),'spine',n,.95)
         gp=gap or (0,n-1) if collar=='open' else gap; o.tube([a,b],[62,66],18,40,gp); o.tube([b,d],[62,70],18,40,gap)
         o.paint(16,60,26,12,lambda i,j:T(pat('C',i,j)[0],3.6-(j<3)*1.2-(j>8)*.8))
     if neck:        # turtle / stand collar
-        a=o.ring((0,.024,1.44),.086,.078,'spine',n,.95);b=o.ring((0,.024,1.47),.078,.072,'neck',n,.95); d=o.ring((0,.018,1.47+neck),.070,.068,'neck',n,.95); e=o.ring((0,.020,1.45+neck),.060,.060,'neck',n,.95)
+        k_=.016 if fit>.018 else 0; a=o.ring((0,.024,1.44),.086+k_,.078+k_,'spine',n,.95);b=o.ring((0,.024,1.47),.078+k_,.072+k_,'neck',n,.95); d=o.ring((0,.020,1.47+neck),.070+k_,.068+k_,'neck',n,.95); e=o.ring((0,.022,1.45+neck),.060+k_,.060+k_,'neck',n,.95)
         o.tube([a,b,d,e],[60.5,64,70,71.5],18,40,gap); o.paint(16,60,26,12,lambda i,j:T(pat('C',i,j)[0],3-(j in(3,7))*1.1-(j>10)*2+(1 if i%3==0 and neck<.05 else 0)))
     if hood:        # soft hood resting on the back
         H_=[]
         for y,z,w,h in ((-.055,1.418,.088,.020),(.00,1.448,.112,.034),(.07,1.462,.118,.05),(.125,1.425,.098,.058),(.150,1.37,.05,.03)):
-            H_.append([o.add((x*w,y+dy,z+zz*h),'spine') for x,zz,dy in ((-1,-.2,0),(-.86,.7,.0),(-.5,.75 if y>.05 else .3,.012),(0,.72 if y>.05 else -.4,.02),(.5,.75 if y>.05 else .3,.012),(.86,.7,.0),(1,-.2,0))])
+            H_.append([o.add((x*w,y+dy,z+zz*h),'hood') for x,zz,dy in ((-1,-.2,0),(-.86,.7,.0),(-.5,.75 if y>.05 else .3,.012),(0,.72 if y>.05 else -.4,.02),(.5,.75 if y>.05 else .3,.012),(.86,.7,.0),(1,-.2,0))])
         for i in range(4):
             for k in range(6):
                 if i<1 and k in (2,3): continue
@@ -273,12 +282,27 @@ def yam(x,y):          # 우주 고구마
     if abs(math.hypot(a/.62,(b+.25)/.60)-1)<.10 and b<.30: return (SKY,.8)
     for px,py in((-.80,.55),(.82,-.70),(.78,.62),(-.78,-.62)):
         if abs(x-px)+abs(y-py)<.15: return (GLD,1)
+def ramen(x,y):        # 라면 거북이: a turtle that carries a bowl of ramen
+    if el(x,y,-.70,.22,.27,.26):
+        if el(x,y,-.78,.17,.065,.09): return (BLK,0)
+        if el(x,y,-.62,.32,.08,.05): return (PNK,.2)
+        return (GRN,.9)
+    if .10<y<.62 and abs(x-.10)<.80-(y-.10)*.62: return (GLD,.6) if .24<y<.36 and int((x+2)*9)%2 else (RED,0 if y<.5 else -.8)
+    if -.02<y<=.10 and abs(x-.10)<.86: return (WHT,1)
+    if el(x,y,.36,-.14,.21,.19): return (GLD,1) if el(x,y,.36,-.12,.11,.10) else (WHT,1)
+    if el(x,y,-.16,-.22,.19,.18): return (PNK,-.2) if .45<math.hypot((x+.16)/.19,(y+.22)/.18)<.75 else (WHT,1)
+    if .52<x<.72 and -.62<y<0: return (GRN,-1.3)
+    if el(x,y,.10,.02,.76,.34) and y<=0: return (GLD,1 if math.sin(x*22+math.sin(y*16)*1.6)>0 else -.4)
+    if .62<=y<.88 and (abs(x+.28)<.13 or abs(x-.46)<.13): return (GRN,.2)
+    if .84<x<1.0 and .28<y<.44: return (GRN,.2)
+    for c0 in(-.05,.30):
+        if -.98<y<-.62 and abs(x-c0-math.sin(y*14)*.07)<.045: return (WHT,.4)
 def monster(fn,big=False):
     def pat(part,i,j):
         if part=='F' or part=='B' and big:
-            k=14.5 if big else 12.0; r=fn((i-27.5)/k,(j-(29 if big else 28))/k)
+            k=(19 if fn is ramen else 14.5) if big else 12.0; r=fn((i-27.5)/k,(j-(29 if big else 28))/k)
             if r: return (r[0],r[1],1)
-        return (hoodie if big else tee)(part,i,j)
+        return (hoodie if big and fn is octo else tee)(part,i,j)
     return pat
 def varsity(part,i,j):
     if part in 'FBS' and (j>54 if part!='S' else j>27): return (X if j%3==1 else M,-.4,1)
@@ -310,7 +334,7 @@ def cardi(part,i,j):
     if part=='F' and 8.5<abs(i-27.5)<12: return (GLD,.8,1) if j%10==5 and i in(17,18) else (X,-.6 if j%2 else 0,1)
     return (M,.45 if (i+(j//2))%3==0 else -.15)
 TOPS=dict(tee=garment(tee,base=3.,fit=.004,sfit=.006,sleeve='short'),stripe=garment(stripe,fit=.004,sfit=0),hoodie=garment(hoodie,fit=.016,sfit=.010,hood=True),check=garment(check,fit=.010,sfit=.003,collar='open'),knit=garment(knit,fit=.012,sfit=.008,neck=.028),jersey=garment(jersey,fit=.016,sfit=.012,sleeve='short'),hawaii=garment(hawaii,fit=.014,sfit=.010,sleeve='short',collar='open'),sweat=garment(sweat,fit=.014,sfit=.010),
-    toast=garment(monster(toast),base=3.,fit=.012,sfit=.010,sleeve='short'),octo=garment(monster(octo),base=3.,fit=.012,sfit=.010,sleeve='short'),owl=garment(monster(owl),base=3.,fit=.012,sfit=.010,sleeve='short'),yam=garment(monster(yam),base=3.,fit=.012,sfit=.010,sleeve='short'),nordic=garment(nordic,fit=.014,sfit=.012),monhood=garment(monster(octo,True),fit=.016,sfit=.010,hood=True))
+    toast=garment(monster(toast),base=3.,fit=.012,sfit=.010,sleeve='short'),octo=garment(monster(octo),base=3.,fit=.012,sfit=.010,sleeve='short'),owl=garment(monster(owl),base=3.,fit=.012,sfit=.010,sleeve='short'),yam=garment(monster(yam),base=3.,fit=.012,sfit=.010,sleeve='short'),ramen=garment(monster(ramen,True),base=3.,fit=.018,sfit=.014,sleeve='short'),nordic=garment(nordic,fit=.014,sfit=.012),monhood=garment(monster(octo,True),fit=.016,sfit=.010,hood=True))
 gp=(0,11)
 OUTER=dict(puffer=garment(puffy,fit=.026,sfit=.020,hem=.96,gap=gp,neck=.055,puff=.020,base=2.4),varsity=garment(varsity,fit=.026,sfit=.017,gap=gp,neck=.02),cardi=garment(cardi,fit=.022,sfit=.013,gap=gp),coat=garment(coat,fit=.028,sfit=.018,hem=.46,gap=gp,collar='yes'),longpuff=garment(longpuff,fit=.030,sfit=.022,hem=.34,gap=gp,neck=.06,puff=.018,base=2.4),fleece=garment(fleece,fit=.026,sfit=.018,gap=gp,neck=.045,base=2.8),rain=garment(rain,fit=.028,sfit=.018,hem=.62,gap=gp,hood=True,base=3))
 # ---------------------------------------------------------------- bottoms  (tile 32x64, u wraps the leg, front at u=0)
@@ -468,6 +492,7 @@ def gmesh(kind):
         for k in range(n):
             a=2*math.pi*(k+.5)/n; s,c=math.sin(a),math.cos(a)
             if kind=='horn': O=(27.5*s,25.5*c);I=(22.3*s,-.6+20.8*c)
+            elif kind=='wire' and WHO=='b': f=lambda q:math.copysign(abs(q)**.8,q); th_=1.0 if c>-.25 else .4; O=(25*f(s),1+16.5*f(c));I=((25-2.4*th_)*f(s),1+(16.5-2.6*th_)*f(c))   # oval, heavier top rim
             elif kind=='wire': O=(26*s,24*c);I=(23.8*s,21.8*c)
             elif kind=='sun': f=lambda q:math.copysign(abs(q)**.6,q); O=(28*f(s),1+19*f(c)-(3 if c<0 and s<0 else 0));I=(25*f(s),1+16*f(c)-(3 if c<0 and s<0 else 0))
             else:

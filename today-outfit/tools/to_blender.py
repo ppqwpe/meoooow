@@ -14,13 +14,15 @@ def ramp(h):
 arr=lambda b,t:np.frombuffer(base64.b64decode(b),t)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene
 ar=bpy.data.armatures.new('Rig'); rig=bpy.data.objects.new('Rig',ar); sc.collection.objects.link(rig); bpy.context.view_layer.objects.active=rig; bpy.ops.object.mode_set(mode='EDIT')
-TAIL={'hips':(0,0,.17),'spine':(0,0,.30),'neck':(0,0,.08),'head':(0,0,.28)}
+TAIL={'skirt.L':(0,0,-.45),'skirt.R':(0,0,-.45),'hood':(0,.12,.25),'hips':(0,0,.17),'spine':(0,0,.30),'neck':(0,0,.08),'head':(0,0,.28)}
 for (x,y,z,p),n in zip(D['bones'],D['names']):
     if n.startswith('door'): continue
     b=ar.edit_bones.new(n); b.head=(x,y,z); kid=[q for q in D['bones'] if q[3]>=4 and D['names'][q[3]]==n]
     t=TAIL.get(n) or ((kid[0][0]-x,kid[0][1]-y,kid[0][2]-z) if kid else ((0,-.15,-.06) if n[:4]=='foot' else (0,-.03,-.19))); b.tail=(x+t[0],y+t[1],z+t[2])
     if p>=0: b.parent=ar.edit_bones[D['names'][p]]
 bpy.ops.object.mode_set(mode='OBJECT'); rig.show_in_front=True
+for q in 'LR':      # coat tails follow the thighs
+    c=rig.pose.bones['skirt.'+q].constraints.new('COPY_ROTATION'); c.target=rig; c.subtarget='thigh.'+q; c.influence=.96; c.target_space=c.owner_space='LOCAL'
 def build(key,label,cols,coll,show):
     k='b.'+key if who=='b' and 'b.'+key in D['mesh'] else key; m=D['mesh'][k]; t=m['t'] if m['t'][0]!='@' else D['mesh'][m['t'][1:]]['t']
     R={1:ramp(cols[0]),2:ramp(cols[1]),3:ramp(HAIR),4:D['skin'][who]}; pal=np.array([R[c[0]][c[2]] if c[1]==0 and 0<c[0]<5 and c[2]<5 else c for c in m['pal']],float)

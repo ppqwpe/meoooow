@@ -46,10 +46,10 @@ for k in range(N):
 def nz(x,y,z): return hd.add(W((x,y,z)),'head')
 def xu(x): return (np.sign(x)*(abs(x)/75.)**(1/.86))      # sin(theta)
 def nuv(x,z): return ((math.asin(np.clip(xu(x),-1,1))/(2*math.pi)*TW)%TW,(TOP-z)/TOP*TH)
-nw=15.5 if A else 14
+nw=15.5 if A else 17
 b0=nz(0,-86,112);b1=nz(0,-96,92);tip=nz(0,-105.5,73.5);bs=nz(0,-91,63)
 for sg in (-1,1):
-    s0=nz(sg*9,-83,108);s1=nz(sg*11,-85,88);wg=nz(sg*nw,-88,70);wb=nz(sg*11,-89,63); T=[(188,116),(200,116),(200,124)]
+    s0=nz(sg*9,-83,108);s1=nz(sg*(11 if A else 12.5),-85,88);wg=nz(sg*nw,-88,70);wb=nz(sg*11,-89,63); T=[(188,116),(200,116),(200,124)]
     lit=3.7 if sg<0 else 3.2; col=[(180 if sg<0 else 192,112),(188 if sg<0 else 200,112),(188 if sg<0 else 200,120)]
     for t,u in (((b0,s0,s1),col),((b0,s1,b1),col),((b1,s1,wg),col),((b1,wg,tip),col),((tip,wg,wb),[(204,112),(212,112),(212,120)]),((tip,wb,bs),[(204,112),(212,112),(212,120)])):
         t=list(t); a,b,c=[Vector(hd.v[i]) for i in t]
@@ -64,30 +64,42 @@ for sg in (-1,1):
         if sg<0: f=f[::-1];u=u[::-1];h=h[::-1]
         hd.face(f,u); hd.face(h,[(182,102),(190,102),(186,108)])
 # hair shell -------------------------------------------------------------------
-KH=40; TS=[0,.22,.5,.78]
+KH=40; TS=[0,.22,.5,.78] if A else [0,.13,.28,.46,.66,.85]
 def edge(a):             # hair edge height (mm) by angle in degrees 0..180
     if A: return np.interp(a,[0,20,38,50,58,64,78,84,92,112,124,150,180],[173,172,168,160,140,112,100,112,128,122,72,58,56])
     return np.interp(a,[0,18,36,50,58,66,80,90,104,120,150,180],[139,137,136,130,108,92,86,100,96,60,42,40])
-def off(t): return np.interp(t,[0,.22,.5,.78,1],[3.5,8,12,12,14]) if A else np.interp(t,[0,.22,.5,.78,1],[5,12,17,15,17])
+def off(t): return np.interp(t,[0,.22,.5,.78,1],[3.5,8,12,12,14]) if A else np.interp(t,[0,.13,.28,.46,.66,.85,1],[8,16,23,25,21,18,17])
 r2=np.random.default_rng(9 if A else 21); jag=r2.uniform(-1,1,KH)
 def hz(k,t):
     a=360*k/KH; a=a if a<=180 else 360-a; e=edge(a); f=(k%2)*(5 if A else 9)*(1 if a<62 else .55)+jag[k%KH]*(2 if A else 3); return e-f+(TOP+2-(e-f))*(t if t else 0)
 def hp(k,t):
     th=2*math.pi*k/KH; z=hz(k,t); p=surf(th,min(z,224)); o=off(t); n=np.array([math.sin(th),-math.cos(th),0]); u=t**1.6
     p=p+n*o*(1-u*.45); p[2]=(p[2] if z<92 else z)+o*u*1.25; 
-    if t>0: p=p+np.array([0,0,1])*r2.uniform(-1.2,1.2)+n*r2.uniform(-1.5,1.5)
+    if t>0: p=p+np.array([0,0,1])*r2.uniform(-1.2,1.2)+n*(r2.uniform(-1.5,1.5) if A else 3.2*math.sin(k*math.pi/2+t*19)+r2.uniform(-1.8,1.8))
     return p
 HU,HV=0,84; HWID,HH=176,56
 hids=[[hd.add(W(hp(k,t)),'head') for k in range(KH)] for t in TS]
 def hu(k,t): return (HU+np.clip(k/KH*HWID,.4,HWID-.4),HV+np.clip((1-t)*HH,.4,HH-.4))
-for i in range(3):
+for i in range(len(TS)-1):
     for k in range(KH):
         k2=(k+1)%KH; hd.face([hids[i][k],hids[i][k2],hids[i+1][k2],hids[i+1][k]],[hu(k,TS[i]),hu(k+1,TS[i]),hu(k+1,TS[i+1]),hu(k,TS[i+1])])
 crown=hd.add(W((0,16,TOP+(15 if A else 19))),'head')
-for k in range(KH): hd.face([hids[3][k],hids[3][(k+1)%KH],crown],[hu(k,.78),hu(k+1,.78),hu(k+.5,1)])
+for k in range(KH): hd.face([hids[-1][k],hids[-1][(k+1)%KH],crown],[hu(k,TS[-1]),hu(k+1,TS[-1]),hu(k+.5,1)])
 for k in range(KH):     # underside of the hair edge
     k2=(k+1)%KH; q=[hd.add(W(surf(2*math.pi*j/KH,hz(j%KH,0)+3)),'head') for j in (k,k+1)]; hd.face([hids[0][k2],hids[0][k],q[0],q[1]],[(HU+4,HV+HH-1)]*4)
+def curl(deg,z,rad,out,tw=0):      # one soft lock: a squashed five-sided ball half sunk in the shell
+    a=math.radians(deg); p=surf(a,min(z,222)); n=np.array([math.sin(a),-math.cos(a),.35 if z>190 else 0]); t=np.array([math.cos(a),math.sin(a),0]); up=np.array([0,0,1.]); c=p+n*out; c[2]=z+(6 if z>190 else 0)
+    rr=[]
+    for h,w in ((-.55,.80),(.45,.92)):
+        rr.append([hd.add(W(c+up*rad*h+(t*math.sin(2*math.pi*q/5+tw)+n*.8*math.cos(2*math.pi*q/5+tw))*rad*w),'head') for q in range(5)])
+    a_=hd.add(W(c+up*rad*1.05+t*rad*.2),'head'); b_=hd.add(W(c-up*rad*1.15-t*rad*.25+n*rad*.15),'head'); u0=(deg%360)/360*150+6; v0=HV+14+(z*1.7)%20
+    for q in range(5):
+        q2=(q+1)%5; hd.face([rr[0][q],rr[0][q2],rr[1][q2],rr[1][q]],[(u0+q*2,v0+7),(u0+q*2+2,v0+7),(u0+q*2+2,v0+2),(u0+q*2,v0+2)]); hd.face([rr[1][q],rr[1][q2],a_],[(u0+q*2,v0+2),(u0+q*2+2,v0+2),(u0+q*2+1,v0)]); hd.face([rr[0][q2],rr[0][q],b_],[(u0+q*2+2,v0+7),(u0+q*2,v0+7),(u0+q*2+1,v0+10)])
+if not A:
+    for q,(dg,z,rad,o) in enumerate([(-54,137,11,9),(-40,143,12,9),(-25,141,12.5,9),(-9,144,12,9),(7,141,13,9),(22,144,12,9),(37,140,12.5,9),(52,137,11,9),(-72,112,11,8),(72,110,11,8),(-84,132,14,15),(84,133,14,15),(-98,118,11,13),(98,116,11,13),(-122,92,13,12),(122,90,13,12),(-145,70,13,10),(145,72,13,10),(-165,58,12,9),(165,60,12,9),(180,64,13,10),(-108,142,15,18),(108,143,15,18),(-135,120,15,18),(135,118,15,18),(-160,100,15,18),(162,102,15,18),(-66,158,13,18),(66,157,13,18),(-30,166,12,18),(32,167,12,18),(0,170,12,18)]): curl(dg,z,rad,o,q*1.3)
 tuft=[(-44,-40,214,-15,-16,12),(-27,-56,222,-9,-22,13),(-9,-62,226,5,-24,15),(10,-60,227,12,-20,12),(29,-54,222,8,-24,14),(46,-38,213,17,-12,11),(-34,-14,230,-14,-10,11),(-12,-26,236,-9,-16,12),(12,-24,237,10,-18,13),(34,-10,230,15,-9,10),(-16,14,236,-10,-4,9),(16,18,235,12,-6,9)] if A else [(-10,14,243,-10,8,9),(8,18,243,10,10,8)]
+if not A:
+    for q,(dg,z,rad,o) in enumerate([(-45,196,14,18),(-12,202,14,16),(22,200,14,17),(55,194,14,18),(90,192,15,18),(130,196,15,17),(172,194,15,18),(-140,195,15,17),(-95,193,15,18),(-20,222,14,12),(45,223,14,12),(120,222,14,12),(-120,222,14,12),(180,224,13,12)]): curl(dg,z,rad,o,q*1.9)
 for x,y,z,dx,dy,dz in tuft:
     a=[nz(x-13,y,z-9),nz(x+13,y,z-9),nz(x,y+20,z-7),nz(x+dx,y+dy*.7,z-5+dz)]
     for t in ((0,1,3),(1,2,3),(2,0,3)): hd.face([a[i] for i in t],[(30,HV+14),(38,HV+14),(34,HV+4)])
@@ -213,14 +225,15 @@ def facecol(h,sx,z,y,j,i):
         elif h<13 and 44<z<48.5: c=R(206,134,116)
         elif h<13-(42-z)*.5 and 35<z<=41: c=R(224,150,132)
     else:                # open, friendly smile
-        if h<14 and 42.4<z<=45.2: c=R(150,70,66)
-        elif 14<=h<21 and 45.2<z<=48: c=R(150,70,66)
-        elif h<10 and 45.2<z<=48: c=R(222,146,134)
-        elif h<11 and 36.7<z<=42.4: c=R(230,146,136) if z>39.5 or h<7 else c
+        if h<15 and 42.4<z<=45.2: c=R(150,66,64)
+        elif 15<=h<22.5 and 45.2<z<=48: c=R(156,78,72)
+        elif h<12 and 45.2<z<=48.4: c=R(214,132,124) if h>3 else R(228,160,148)
+        elif h<13 and 39.5<z<=42.4: c=R(232,142,136)
+        elif h<9.5 and 36.7<z<=39.5: c=R(238,162,152) if h<5 else R(222,130,126)
     # brows
     if A:
         if 11<h<49 and np.interp(h,[11,34,49],[125.5,127,124])<z<np.interp(h,[11,20,36,49],[133,135.5,136,128.5]): c=HR[1] if h>14 else HR[2]
-    elif 13<h<47 and np.interp(h,[13,32,47],[124,126,122])<z<np.interp(h,[13,32,47],[129,131.5,126]): c=HR[2] if h>16 else HR[3]
+    elif 12<h<49 and np.interp(h,[12,33,49],[121.5,124,119.5])<z<np.interp(h,[12,20,35,49],[128,130.5,131,124.5]): c=HR[3] if h<17 or z<np.interp(h,[12,33,49],[121.5,124,119.5])+2.6 else HR[2]
     # eyes
     if A:
         if 114<z<117.5 and 20<h<46: c=SK[3]
@@ -239,6 +252,7 @@ def facecol(h,sx,z,y,j,i):
             if 27<h<39: c=R(34,22,22)
             if arc-3.2<z and ((sx<0 and 34<h<39) or (sx>0 and 27<h<32)): c=R(255,255,252)
         elif 24<h<42 and arc-10<z<=arc-7: c=SK[3]
+        elif 21<h<46 and arc+3.2<=z<arc+6.2: c=SK[2]
     return c
 for j in range(TH):
     for i in range(TW):
@@ -254,6 +268,9 @@ for j in range(HH):
     for i in range(HWID):
         t=1-(j+.5)/HH; w=i+2.2*math.sin(j*.11+i*.05); L=lock[int(w/3)%200]*.7+lock2[int(w/7)%200]*.45
         v=1.35+L*.62+(1.15 if A else 1.35)*g(t,.52+.06*lock2[int(w/5)%200],.10)-(.7 if t<.10 else 0)-(.4 if t>.9 else 0)
+        if not A:      # small C-shaped curls instead of straight locks
+            cy=int(j//14); cx=int((i+8*(cy%2))//16); jx=lock[(cx*7+cy*13)%200]; dx=i+8*(cy%2)-cx*16-8-jx*1.5; dy=(j-cy*14-7)*1.05; r=math.hypot(dx,dy)
+            v=1.4+.72*math.sin(r*.72+jx*2.6+dx*.22)*(1 if r<9 else .5)+lock[int((i+3*math.sin(j*.35+cx))/4)%200]*.32+.8*g(t,.58,.15)-(.7 if t<.07 else 0)+lock2[(cx*3+cy*5)%200]*.25
         H[HV+j,HU+i]=pal(HR,v)
 for j in range(32):      # ears, sampled at half res
     for i in range(20):
