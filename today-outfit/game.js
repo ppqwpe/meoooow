@@ -9,11 +9,11 @@ const CAT = [
  {id:'look',name:'코디'},
  {id:'top',name:'상의',items:[['tee','반팔 티','white','black'],['stripe','스트라이프 티','white','navy'],['hoodie','후드티','gray','white'],['check','체크 셔츠','red','yellow'],['knit','꽈배기 니트','beige','brown'],['jersey','축구 유니폼','blue','white'],['hawaii','하와이안 셔츠','teal','pink'],['sweat','외계인 맨투맨','purple','green'],['toast','식빵 공룡 티','sky','white'],['octo','구름 문어 티','navy','white'],['owl','선인장 부엉이 티','orange','white'],['yam','우주 고구마 티','black','white'],['monhood','문어 빅프린트 후드','black','white'],['ramen','라면 거북이 빅티','teal','white'],['nordic','버건디 니트','wine','white'],['kitty','고양이 티','pink','white'],['snowman','눈사람 니트','sky','navy'],['heart','하트 니트','white','red'],['ribbon','리본 블라우스','white','red']]},
  {id:'outer',name:'겉옷',none:1,items:[['puffer','숏패딩','teal','black'],['longpuff','롱패딩','black','white'],['fleece','뽀글이','beige','brown'],['varsity','야구점퍼','navy','beige'],['cardi','가디건','green','beige'],['coat','롱코트','brown','black'],['rain','노란 우비','yellow','white']]},
- {id:'bottom',name:'하의',items:[['jeans','청바지','denim','white'],['baggy','배기 바지','orange','white'],['wide','와이드 청바지','denim','white'],['jogger','조거 팬츠','gray','white'],['shorts','반바지','beige','white'],['cargo','카고 바지','green','white'],['slacks','슬랙스','black','white'],['track','트레이닝 바지','navy','white'],['pajama','잠옷 바지','sky','white'],['pleats','체크 주름치마','red','navy'],['denimskirt','청치마','denim','white'],['overall','멜빵바지','denim','white']]},
+ {id:'bottom',name:'하의',items:[['jeans','청바지','denim','white'],['baggy','배기 바지','orange','white'],['wide','와이드 청바지','denim','white'],['jogger','조거 팬츠','gray','white'],['shorts','반바지','beige','white'],['cargo','카고 바지','green','white'],['slacks','슬랙스','black','white'],['track','트레이닝 바지','navy','white'],['pajama','잠옷 바지','sky','white'],['pleats','체크 주름치마','red','navy'],['denimskirt','청치마','denim','white'],['tennis','테니스 스커트','white','navy'],['mini','청 미니스커트','denim','white'],['frill','프릴 미니스커트','pink','white'],['overall','멜빵바지','denim','white']]},
  {id:'shoes',name:'신발',items:[['sneakers','스니커즈','black','white'],['chunky','청키 운동화','orange','yellow'],['hitop','하이탑','red','white'],['boots','워커','brown','black'],['slides','삼선 슬리퍼','navy','white'],['loafers','로퍼','brown','black'],['bunny','토끼 슬리퍼','pink','white'],['mary','메리제인','black','white'],['ugg','어그부츠','beige','white']]},
  {id:'hat',name:'모자',none:1,items:[['beanie','비니','red','white'],['cap','볼캡','blue','white'],['bucket','버킷햇','beige','white'],['trapper','귀달이 모자','brown','beige'],['frog','개구리 모자','green','white'],['party','고깔모자','pink','yellow'],['crown','왕관','red','yellow'],['wrap','머플러 두르기','cream','white'],['catb','고양이 비니','black','pink'],['beret','베레모','red','white'],['muffs','귀마개','white','pink']]},
  {id:'eyes',name:'안경',none:1,items:[['horn','검정 뿔테','black','pink'],['wire','은테','gray','pink'],['sun','선글라스','black','pink'],['heart','하트 안경','red','pink']]},
- {id:'prop',name:'소품',multi:1,items:[['phones','헤드폰','black','red'],['scarf','목도리','red','white'],['tie','넥타이','navy','yellow'],['cross','크로스백','brown','black'],['pack','백팩','yellow','brown'],['coffee','커피','brown','white'],['balloon','풍선','red','white'],['knitscarf','니트 목도리','cream','white'],['digi','똑딱이 카메라','pink','red'],['clip','별 머리핀','yellow','white'],['bagh','하트 가방','red','black']]},
+ {id:'prop',name:'소품',multi:1,items:[['phones','헤드폰','black','red'],['scarf','목도리','red','white'],['tie','넥타이','navy','yellow'],['cross','크로스백','brown','black'],['pack','백팩','yellow','brown'],['coffee','커피','brown','white'],['balloon','풍선','red','white'],['knitscarf','니트 목도리','cream','white'],['digi','똑딱이 카메라','pink','red'],['clip','별 머리핀','yellow','white'],['bagh','하트 가방','red','black'],['socks','니삭스','white','navy']]},
  {id:'hair',name:'머리색'}];
 const HAIRS = {black:'#2d2523',cocoa:'#4c3129',choco:'#62402f',brown:'#6b412a',blond:'#dcae58',red:'#b84a2c',pink:'#ee8fae',blue:'#4a78c8',green:'#5fa566',silver:'#b9bdc9'};
 const HNAME = {black:'흑발',cocoa:'흑갈색',choco:'초코',brown:'갈색',blond:'금발',red:'빨강',pink:'분홍',blue:'파랑',green:'초록',silver:'은발'};
@@ -32,7 +32,9 @@ const ALL_LOOKS = [
  ['파티',{top:'sweat',bottom:'track',shoes:'sneakers',hat:'party',eyes:'heart',prop:['balloon']}],
  ['첫눈',{top:'heart',outer:'longpuff',bottom:'wide',shoes:'ugg',hat:'wrap',prop:['digi']}],
  ['동네 산책',{top:'kitty',outer:'fleece',bottom:'jogger',shoes:'ugg',hat:'catb',prop:['bagh'],c:{'outer.fleece':['white','pink']}}],
- ['데이트',{top:'ribbon',outer:'cardi',bottom:'pleats',shoes:'mary',hat:'beret',prop:['bagh'],c:{'outer.cardi':['pink','white']}}],
+ ['데이트',{top:'ribbon',outer:'cardi',bottom:'frill',shoes:'mary',hat:'beret',prop:['bagh'],c:{'outer.cardi':['white','pink']}}],
+ ['테니스',{top:'heart',bottom:'tennis',shoes:'sneakers',hat:'cap',prop:['socks'],c:{'top.heart':['sky','white'],'shoes.sneakers':['white','navy'],'hat.cap':['white','navy']}}],
+ ['청 미니',{top:'stripe',outer:'puffer',bottom:'mini',shoes:'ugg',prop:['digi','clip'],c:{'outer.puffer':['cream','brown']}}],
  ['멜빵',{top:'stripe',bottom:'overall',shoes:'sneakers',prop:['clip','digi'],c:{'shoes.sneakers':['red','white']}}],
  ['눈사람',{top:'snowman',bottom:'pleats',shoes:'ugg',hat:'muffs',prop:['knitscarf'],c:{'bottom.pleats':['navy','red']}}],
  ['집콕',{top:'octo',outer:'cardi',bottom:'pajama',shoes:'bunny',prop:['clip'],c:{'top.octo':['purple','white'],'bottom.pajama':['pink','white'],'outer.cardi':['beige','white']}}]];
@@ -41,7 +43,7 @@ const SOLO = document.documentElement.dataset.who || null;
 const CLOSET = {
  a:{top:'tee stripe hoodie check knit jersey hawaii sweat',outer:'varsity cardi coat rain',bottom:'jeans shorts cargo slacks track pajama',shoes:'sneakers boots slides loafers bunny',hat:'beanie cap bucket frog party crown',eyes:'horn sun heart',prop:'scarf tie cross pack coffee balloon',looks:'기본 출근 캠퍼스 휴가 겨울 잠옷 파티'},
  b:{top:'tee ramen toast octo owl yam monhood nordic hoodie stripe',outer:'puffer longpuff fleece varsity',bottom:'baggy wide jogger cargo track',shoes:'chunky hitop sneakers boots slides',hat:'beanie trapper cap bucket',eyes:'wire sun heart',prop:'phones scarf cross pack coffee balloon',looks:'기본 스트릿 한파 몬스터 니트 뽀글이'},
- c:{top:'tee kitty snowman heart ribbon stripe hoodie octo toast',outer:'puffer longpuff fleece cardi coat',bottom:'wide pleats denimskirt overall jogger pajama',shoes:'sneakers mary ugg chunky bunny',hat:'wrap catb beret muffs frog beanie',eyes:'heart sun wire',prop:'knitscarf digi clip bagh coffee balloon',looks:'기본 첫눈 동네_산책 데이트 멜빵 눈사람 집콕'}}[SOLO];
+ c:{top:'tee kitty snowman heart ribbon stripe hoodie octo toast',outer:'puffer longpuff fleece cardi coat',bottom:'wide tennis mini frill pleats denimskirt overall jogger pajama',shoes:'sneakers mary ugg chunky bunny',hat:'wrap catb beret muffs cap frog beanie',eyes:'heart sun wire',prop:'knitscarf digi clip bagh socks coffee balloon',looks:'기본 첫눈 동네_산책 데이트 테니스 청_미니 멜빵 눈사람 집콕'}}[SOLO];
 if (CLOSET) for (const c of CAT) if (c.items) { const w=CLOSET[c.id].split(' '); c.items=w.map(i=>c.items.find(k=>k[0]===i)); }
 const item = (c,i) => CAT.find(k=>k.id===c).items.find(k=>k[0]===i);
 const $ = i => document.getElementById(i);
@@ -98,7 +100,7 @@ function Painter(cv){
   for(const n in A)gl.enableVertexAttribArray(A[n]);gl.enable(gl.DEPTH_TEST);
   const buf={},tex={};
   const vb=(d,t)=>{const o=gl.createBuffer();gl.bindBuffer(t||gl.ARRAY_BUFFER,o);gl.bufferData(t||gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);return o};
-  const HIDE={arms:[4,5,6,10,11,12,20],upper:[4,10]};   // bones whose triangles are left out under outerwear
+  const HIDE={arms:[4,5,6,10,11,12,20],upper:[4,10],legs:[7,8,13,14],both:[4,10,7,8,13,14]};   // 7,8,13,14: bare legs, under trousers   // bones whose triangles are left out under outerwear
   const mesh=(k,v)=>buf[k+(v||'')]||(m=>{let ix=m.i;if(v){const o=[];for(let i=0;i<ix.length;i+=3)if(!HIDE[v].includes(m.b[ix[i]])&&!HIDE[v].includes(m.b[ix[i+1]])&&!HIDE[v].includes(m.b[ix[i+2]]))o.push(ix[i],ix[i+1],ix[i+2]);ix=new Uint16Array(o)}return buf[k+(v||'')]={p:vb(m.p),u:vb(m.u),b:vb(m.b),s:vb(m.s),i:vb(ix,gl.ELEMENT_ARRAY_BUFFER),n:ix.length}})(MESH[k]);
   const texture=(k,cols)=>{const face=cols[4]&&k.endsWith('head.skin')?D.face[cols[3]||'a'][cols[4]]:null,id=k+'|'+cols.slice(0,4).join()+(face?cols[4]:'');if(tex[id])return tex[id];const m=MESH[k],R=[0,ramp(cols[0]),ramp(cols[1]),hairRamp(cols),D.skin[cols[3]||'a']],pal=m.pal.map(c=>c[1]===0&&c[0]>0&&c[0]<5&&c[2]<5?R[c[0]][c[2]]:c),o=new Uint8Array(m.w*m.h*4);
     if(k==='room'&&REPAINT[SOLO])for(let i=0;i<pal.length;i++){const q=REPAINT[SOLO][pal[i].map(v=>v.toString(16).padStart(2,'0')).join('')];if(q)pal[i]=rgb('#'+q)}
@@ -136,9 +138,10 @@ const cur={},L=last[w]; for(const n of BN){const v0=P[n]||[0,0,0],l=smooth&&L?L[
 const REST=(()=>{const o=new Float32Array(NB*16);for(let i=0;i<NB;i++)o.set(I4(),i*16);return o})();
 
 // ---------- what to draw for an outfit ----------
+const BARE=['shorts','pleats','denimskirt','tennis','mini','frill'];
 function wear(s,o=who,face=''){
   const L=[],h=HAIRS[s.hair],w=C.white,add=(k,sq,hide)=>{const c=colorOf(k,s);L.push([own(k,o),[C[c[0]],C[c[1]],h,o],sq||1,hide])};
-  for(const k of ['head.skin','head.neck','head.hair','body'])L.push([own(k,o),[w,w,h,o,face],1,k==='body'&&s.outer?'upper':'']);
+  for(const k of ['head.skin','head.neck','head.hair','body'])L.push([own(k,o),[w,w,h,o,face],1,k==='body'?(BARE.includes(s.bottom)?(s.outer?'upper':''):s.outer?'both':'legs'):'']);
   if(!s.hat||s.hat==='party'||s.hat==='crown')L.push([own('head.tuft',o),[w,w,h,o],1]);
   add('bottom.'+s.bottom,s.bottom==='overall'&&s.outer?.95:1);add('top.'+s.top,s.outer?.93:s.bottom==='overall'?.95:1,s.outer?'arms':'');add('shoes.'+s.shoes);
   if(s.outer)add('outer.'+s.outer);if(s.hat)add('hat.'+s.hat);if(s.eyes)add('eyes.'+s.eyes);for(const p of s.prop)add('prop.'+p,s.outer&&['cross','pack','knitscarf','digi','bagh'].includes(p)?(BULK[s.outer]>10?1.24:1.13):1);
@@ -242,7 +245,7 @@ view.onkeydown=e=>{if(e.key==='ArrowLeft')vel=-.09;else if(e.key==='ArrowRight')
 
 // ---------- thumbnails ----------
 const SHOT={top:[0,1.24,.80,-.35],outer:[0,1.16,1.02,-.35],bottom:[0,.54,1.22,-.35],shoes:[0,.10,.52,-.7],hat:[0,1.70,.36,-.4],eyes:[0,1.612,.27,-.35],prop:[0,1.3,1.0,-.35]};
-const FIT={'outer.coat':[0,.99,1.2],'prop.phones':[0,1.64,.52],'prop.scarf':[0,1.33,.60],'prop.tie':[0,1.26,.50],'prop.cross':[.06,1.20,.72,-.5],'prop.pack':[0,1.26,.52,2.6],'prop.coffee':[-.245,.83,.24],'prop.balloon':[-.27,1.50,1.35],'hat.party':[0,1.80,.36],'hat.crown':[0,1.755,.27],'bottom.shorts':[0,.80,.72],'shoes.boots':[0,.14,.56],'outer.rain':[0,1.08,1.1],'outer.longpuff':[0,.94,1.3],'shoes.hitop':[0,.12,.54],'shoes.mary':[0,.15,.58],'shoes.ugg':[0,.14,.56],'bottom.pleats':[0,.81,.72],'bottom.denimskirt':[0,.80,.62],'bottom.overall':[0,.74,1.62],'hat.wrap':[0,1.60,.56,-.55],'hat.catb':[0,1.72,.42],'hat.beret':[0,1.75,.44],'hat.muffs':[0,1.66,.52],'prop.knitscarf':[0,1.27,.66],'prop.digi':[0,1.31,.44],'prop.clip':[.05,1.66,.22,-.55],'prop.bagh':[.06,1.18,.74,-.8]};
+const FIT={'outer.coat':[0,.99,1.2],'prop.phones':[0,1.64,.52],'prop.scarf':[0,1.33,.60],'prop.tie':[0,1.26,.50],'prop.cross':[.06,1.20,.72,-.5],'prop.pack':[0,1.26,.52,2.6],'prop.coffee':[-.245,.83,.24],'prop.balloon':[-.27,1.50,1.35],'hat.party':[0,1.80,.36],'hat.crown':[0,1.755,.27],'bottom.shorts':[0,.80,.72],'shoes.boots':[0,.14,.56],'outer.rain':[0,1.08,1.1],'outer.longpuff':[0,.94,1.3],'shoes.hitop':[0,.12,.54],'shoes.mary':[0,.15,.58],'shoes.ugg':[0,.14,.56],'bottom.pleats':[0,.81,.72],'bottom.denimskirt':[0,.80,.62],'bottom.tennis':[0,.86,.62],'bottom.mini':[0,.87,.54],'bottom.frill':[0,.86,.62],'prop.socks':[0,.32,.78],'bottom.overall':[0,.74,1.62],'hat.wrap':[0,1.60,.56,-.55],'hat.catb':[0,1.72,.42],'hat.beret':[0,1.75,.44],'hat.muffs':[0,1.66,.52],'prop.knitscarf':[0,1.27,.66],'prop.digi':[0,1.31,.44],'prop.clip':[.05,1.66,.22,-.55],'prop.bagh':[.06,1.18,.74,-.8]};
 function snap(ctx,key,s,o){ // draws one garment, or a whole outfit, into a 2D canvas
   const cv=ctx.canvas,w=o||who; if(!P2)return; const a=cv.width/cv.height;
   if(key){const q=[...(FIT[key]||SHOT[key.split('.')[0]])],yaw=q[3]??SHOT[key.split('.')[0]][3];const v=mul(persp(.30,a,.1,40),camera(0,q[1],q[2]/.27,.12)),c=colorOf(key);P2.begin(cv.width,cv.height,v,REST,[0,0,0,0]);P2.draw(own(key,w),[C[c[0]],C[c[1]],C.black,w],mul(rz(yaw),mv(-q[0],key==='prop.coffee'?.11:0,0)))}

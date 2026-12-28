@@ -417,14 +417,18 @@ def short(i,j): return (M,-1.5,1) if j==59 or i in(9,22) else (M,.3)
 JG=[r if r[2]>.1 else (.110,.010,.10,.050,.058) for r in [(x,y,z,a*(1.16 if .3<z<.95 else 1.02),b*(1.12 if .3<z<.95 else 1.0)) for x,y,z,a,b in LS]]
 def jog(i,j): return (M,-.9 if i%2 else .1,1) if j>58 else (WHT,1,1) if (i in(1,30) and 1<j<9) else (M,.2)
 BOTTOMS=dict(jeans=pants(jean),baggy=pants(bagj,BG,st=FBG),shorts=pants(short,k=1.05,cut=.52,flare=.022,base=2.8),cargo=pants(plain,k=1.12,boxes=True),slacks=pants(slack,k=.98,st=FP[4:],base=2.),track=pants(track,k=1.07,st=FP),pajama=pants(pj,k=1.10,st=FP[4:],base=2.8),wide=pants(jean,BG,st=FBG),jogger=pants(jog,JG,st=FP))
-def skirt(pat,hem=.62,wide=.10,pleat=.010,n=24):
-    o=G(64,48); rs=[]; Z=[(1.02,.150,.100,0),(.95,.178,.122,.3),(.86,.178+wide*.42,.122+wide*.42,.7),((hem+.86)/2-.01,.178+wide*.75,.122+wide*.78,1),(hem,.178+wide,.122+wide,1.2)]
+def skirt(pat,hem=.62,wide=.10,pleat=.010,n=24,tier=0):
+    o=G(64,64); rs=[]; Z=[(1.02,.150,.100,0),(.95,.178,.122,.3),(.86,.178+wide*.42,.122+wide*.42,.7),((hem+.86)/2-.01,.178+wide*.75,.122+wide*.78,1),(hem,.178+wide,.122+wide,1.2)]
+    if tier: Z=[(1.02,.150,.100,0),(.95,.180,.124,.4),(.875,.222,.160,1.3),(.872,.196,.138,.2),(.80,.232,.172,.6),(hem,.268,.208,1.6)]
     for z,rx_,ry_,k in Z:
         r=[]
         for q in range(n):
             a=2*math.pi*q/n; e=pleat*k*(1 if q%2 else -1); x=math.sin(a)*(rx_+e); r.append(o.add((x,-math.cos(a)*(ry_+e),z),'hips' if z>.9 or abs(x)<.05 else 'skirt.L' if x>0 else 'skirt.R'))
         rs.append(r)
-    o.tube(rs,[1,7,16,28,39.6],.2,63.8); o.tube([rs[-1],[o.add((v[0]*.9,v[1]*.9,hem+.05),o.g[i],) for i in rs[-1] for v in [o.v[i]]]],[41,44],.2,63.8)
+    o.tube(rs,[1,7,20,21,29,39.6] if tier else [1,7,16,28,39.6],.2,63.8)
+    for sg,sd in ((-1,'R'),(1,'L')):      # shorts underneath
+        o.tube([o.ring((sg*x,0,z),a,b,'thigh.'+sd,8) for x,z,a,b in ((.070,.98,.074,.084),(.080,.90,.084,.094),(.084,.815,.083,.092),(.084,.83,.06,.07))],[50,54,60,62],1,30)
+    o.paint(0,48,32,16,lambda i,j:T(BLK,1.6+(j==11)*1.2)); o.tube([rs[-1],[o.add((v[0]*.78,v[1]*.78,hem+.05),o.g[i],) for i in rs[-1] for v in [o.v[i]]]],[41,44],.2,63.8)
     o.paint(0,0,64,40,lambda i,j:T(pat(i,j)[0],2.8+pat(i,j)[1])); o.paint(0,40,64,8,lambda i,j:T(pat(i,30)[0],.4)); return o
 def plaid(i,j):
     if j<5: return (M,-.9)
@@ -454,7 +458,18 @@ def overall():             # dungarees: wide legs, a bib and two straps
         for i in range(6): o.face([a[i][0],a[i][1],a[i+1][1],a[i+1][0]],[(4,60),(6,60),(6,58),(4,58)])
         b=[o.add((sg*.078+dx,-.148,z),'spine') for dx,z in((-.018,1.272),(.018,1.272),(.018,1.308),(-.018,1.308))]; o.face(b,[(50,24)]*4)
     o.paint(32,65,32,15,lambda i,j:T(GLD,3) if (i in(1,28) or j==1) and (i+j)%2 else T(M,1) if 8<i<21 and j in(3,) or i in(8,20) and 3<j<9 else T(M,2.8)); o.paint(48,20,8,8,lambda i,j:T(GLD,3.6)); return o
-BOTTOMS.update(pleats=skirt(plaid),denimskirt=skirt(denims,hem=.60,wide=.045,pleat=0,n=16),overall=overall())
+def tennis(i,j):
+    if j<5: return (M,.4)
+    f=(i%5.333)/5.333; return (X,.2) if j in(33,34) else (M,-1.1 if f<.2 else .7 if f>.72 else .1)
+def frill(i,j):
+    if j<5: return (M,-.6)
+    f=(i%5.333)/5.333; return (X,.6) if j in(19,37,38) else (M,-.9 if f<.25 else .7 if f>.6 else 0)
+def minid(i,j):
+    if j in(4,37) or j<4 and i%8==2: return (GLD,.3)
+    if i in(0,1,63) and j>5: return (M,-1.3)
+    if j in(9,) and (6<i<15 or 49<i<58): return (GLD,0)
+    return (M,.4+(.8 if (6<i<14 or 50<i<58) and 14<j<32 else 0)-(j==36)*.8)
+BOTTOMS.update(tennis=skirt(tennis,hem=.735,wide=.080,pleat=.011),mini=skirt(minid,hem=.745,wide=.030,pleat=0,n=16),frill=skirt(frill,hem=.725,tier=1,pleat=.010),pleats=skirt(plaid),denimskirt=skirt(denims,hem=.60,wide=.045,pleat=0,n=16),overall=overall())
 # ---------------------------------------------------------------- skin: hands, arms, legs
 body=G(64,80)
 for sg,sd in ((-1,'R'),(1,'L')):
@@ -464,6 +479,25 @@ for sg,sd in ((-1,'R'),(1,'L')):
     for f in ([0,1,4,3],[1,2,5,4],[2,0,3,5],[3,4,6],[4,5,6],[5,3,6]): body.face([th[i] for i in f],[(1,33),(3,33),(3,36),(1,36)][:len(f)])
     lg=[body.ring((sg*x,y+(.006 if z<.45 and z>.1 else 0),z),r1*kk,r2*kk,('thigh.' if z>.45 else 'shin.')+sd,8) for (x,y,z,r1,r2),kk in zip(LS[1:],(.8,.8,.76,.72,.76,.62,.40))]; body.tube(lg,[1,14,28,42,50,62,78],20,40)
 body.paint(0,0,16,32,lambda i,j:T(SKN,2.7+.4*(i<3 or i>13)-.8*g(i/16,.5,.2))); body.paint(0,32,16,16,lambda i,j:T(SKN,2.7-1.3*(j>=7 and i%8 in(2,4,6)))); body.paint(18,0,24,80,lambda i,j:T(SKN,2.7-.8*g((i-2)/20,.5,.2)-1.0*(39<j<44 and (i<4 or i>19))))
+# her own legs: full thigh, narrow knee, calf set back, slim ankle
+CLEG=[(.074,.000,.96,.078,.088),(.081,.000,.88,.081,.091),(.084,-.001,.79,.077,.086),(.088,-.002,.69,.068,.075),(.092,-.004,.58,.057,.063),(.095,-.007,.505,.049,.054),(.096,-.008,.455,.047,.051),(.097,.000,.405,.048,.052),(.100,.009,.335,.051,.055),(.104,.012,.265,.047,.051),(.108,.011,.185,.037,.041),(.112,.010,.115,.030,.035),(.114,.006,.055,.031,.038)]
+def legtube(o,rows,k,vs,u0,u1,n=10):
+    for sg,sd in ((-1,'R'),(1,'L')): o.tube([o.ring((sg*x,y,z),a*k,b*k,('thigh.' if z>.46 else 'shin.')+sd,n) for x,y,z,a,b in rows],vs,u0,u1)
+cbody=None
+if WHO=='c':
+    cbody=G(64,80); keep=[i for i,g_ in enumerate(body.g) if g_[:5] not in('thigh','shin.')]; mp_={}
+    for i in keep: mp_[i]=len(cbody.v); cbody.v.append(body.v[i]); cbody.g.append(body.g[i])
+    for f_,u_ in zip(body.f,body.uv):
+        if all(i in mp_ for i in f_): cbody.f.append([mp_[i] for i in f_]); cbody.uv.append(u_)
+    cbody.t=body.t.copy(); legtube(cbody,CLEG,1,[1+76*(.96-r[2])/.905 for r in CLEG],20.2,43.8)
+    def skinleg(i,j):       # front of the leg is at both edges of the tile
+        z=.96-(j-1)/76*.905; f=min(i,23-i)/12; v=3.1 if f<.42 else 2.4
+        if .445<z<.470 and f<.17: v=2.4                      # a hint of knee
+        if .20<z<.40 and f<.10: v=3.6                        # shin
+        return T(SKN,v)
+    cbody.paint(20,0,24,80,skinleg)
+socks=G(48,48); SK_=[r for r in CLEG if r[2]<.60]; legtube(socks,SK_,1.10,list(np.linspace(1,38,len(SK_))),.2,47.8); legtube(socks,[SK_[0],(SK_[0][0],SK_[0][1],SK_[0][2]-.02,.045,.050)],1.10,[1,4],.2,47.8)
+socks.paint(0,0,48,48,lambda i,j:T(X,3.3) if j in(4,5,8,9) else T(M,3.1+(.6 if i%4<2 else -.4)-(.7 if 14<i<34 else 0)))
 # ---------------------------------------------------------------- shoes
 PROF=[(.088,.034,.040,.085),(.05,.042,.045,.10),(-.03,.047,.051,.098),(-.11,.052,.057,.078),(-.172,.046,.050,.058),(-.200,.026,.029,.040)]
 def shoe(pal_,Q=(1,1,.022,0),x=.116,shaft=0,wd=1,extra=None,toe=None):
@@ -493,7 +527,7 @@ def ears(o,sg,sd,x0):
         c=(x0+e*.026+sg*.03,-.10); a=[o.add((c[0]+dx,c[1]+dy,z),'foot.'+sd) for dx,dy,z in ((-.016,0,.09),(.016,0,.09),(.020+e*.01,.03,.15),(e*.016,.05,.20),(-.020+e*.01,.03,.15))]; o.face(a,[(4,41),(12,41),(14,38),(8,34),(1,38)])
 def mary(o): o.paint(0,0,32,32,lambda i,j:T(BLK,.8) if j>=28 else T(M,2.7+(1 if j in(6,7) and 8<i<20 else 0)+(.8 if i>24 and j<12 else 0))); o.paint(32,0,16,16,lambda i,j:T(GLD,3.4) if j in(6,7) and i in(3,4) else T(M,3.3) if j in(6,7) or j>9 else T(X,3.4)); o.paint(0,32,32,16,lambda i,j:T(X,3.6-(i%4==0)*.7) if j>1 else T(X,4))
 def ugg(o): o.paint(0,0,32,32,lambda i,j:T(WOD,1.4) if j>=27 else T(M,2.7-(i==14)*1.2)); o.paint(32,0,16,16,lambda i,j:T(M,2.9-(i==8)*1.0)); o.paint(0,32,32,16,lambda i,j:T(X,3.2+(.8 if (i*5+j*3)%7<2 else -.6 if (i*3+j*5)%8<2 else 0)) if j<6 else T(M,2.7-(i in(0,16))*1.2))
-SHOES=dict(mary=shoe(mary,(.98,.96,.024,-.004),shaft=.30),ugg=shoe(ugg,(1.16,1.0,.030,.012),shaft=.27,wd=1.17),sneakers=shoe(sneak),chunky=shoe(chunk,(1.22,1.2,.050,.030),.122),hitop=shoe(hitop,(1.05,1.04,.032,.006),shaft=.19),boots=shoe(boot,(1.06,1.05,.03,.008),shaft=.25),slides=shoe(slide,(1.05,1.03,.03,-.006),shaft=.17),loafers=shoe(loaf,(1,1.08,.018,-.004)),bunny=shoe(bun,(1.2,1.0,.03,.02),extra=ears))
+SHOES=dict(mary=shoe(mary,(.98,.96,.024,-.004),shaft=.20,wd=.82),ugg=shoe(ugg,(1.16,1.0,.030,.012),shaft=.27,wd=1.17),sneakers=shoe(sneak),chunky=shoe(chunk,(1.22,1.2,.050,.030),.122),hitop=shoe(hitop,(1.05,1.04,.032,.006),shaft=.19),boots=shoe(boot,(1.06,1.05,.03,.008),shaft=.25),slides=shoe(slide,(1.05,1.03,.03,-.006),shaft=.17),loafers=shoe(loaf,(1,1.08,.018,-.004)),bunny=shoe(bun,(1.2,1.0,.03,.02),extra=ears))
 # ---------------------------------------------------------------- head: skin / hair / tufts
 def sub(a,b,name):
     o=G(256,256); mp={}
@@ -706,7 +740,7 @@ for pth in([(-.10,.06,1.452),(-.03,-.115,1.405),(.05,-.172,1.28),(.13,-.178,1.12
     a=[[bagh.add((x+d*.6,y,z+d),'spine' if z>1.0 else 'hips') for d in(-.010,.010)] for x,y,z in pth]
     for i in range(4): bagh.face([a[i][0],a[i][1],a[i+1][1],a[i+1][0]],[(34,20),(34,24),(44,24),(44,20)])
 bagh.paint(0,0,32,32,lambda i,j:T(M,3.0+(1 if math.hypot(i-9,j-9)<3 else 0)-(j>20)*.8)); bagh.paint(32,0,16,16,lambda i,j:T(M,2)); bagh.paint(32,18,16,8,lambda i,j:T(X,3))
-PROPS=dict(knitscarf=knitscarf,digi=digi,clip=clip,bagh=bagh,phone=phone,phones=phones,scarf=scarf,tie=tie,cross=cross,pack=pack,coffee=coffee,balloon=balloon)
+PROPS=dict(socks=socks,knitscarf=knitscarf,digi=digi,clip=clip,bagh=bagh,phone=phone,phones=phones,scarf=scarf,tie=tie,cross=cross,pack=pack,coffee=coffee,balloon=balloon)
 # ---------------------------------------------------------------- room
 room=G(256,256); RB=lambda a,b,uv,g='hips':room.box(a,b,g,uv)
 def quad(p,uv,g='hips'): room.face([room.add(q,g,True) for q in p],uv)
@@ -801,6 +835,7 @@ put('hat',HATS,.66);put('eyes',EYES,.9)
 if WHO=='a':
     put('top',TOPS);put('outer',OUTER);put('bottom',BOTTOMS);put('shoes',SHOES,.7);put('prop',PROPS,.7);D['mesh']['body']=pack_(body,.7);D['mesh']['room']=pack_(room,.80,True)
 else: put('prop',{'phones':phones,'clip':clip},.7)
+if cbody: D['mesh']['c.body']=pack_(cbody,.74)
 D['face']={}
 for n_,F_ in FACES.items():
     pal,idx=np.unique(F_.reshape(-1,3).round().astype(int),axis=0,return_inverse=True); D['face'][n_]=dict(w=TW,h=TH,pal=pal.tolist(),t=base64.b64encode(idx.reshape(-1).astype('u1').tobytes()).decode())

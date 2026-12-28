@@ -31,7 +31,7 @@ PS1풍 도트 로우폴리 옷 입히기 게임. 캐릭터에게 옷장에서 �
 | `data.js` | 메시와 팔레트 텍스처. `tools/items.py`가 만든다 |
 | `tools/items.py` | 옷, 소품, 방 모델링 |
 | `tools/to_blender.py` | `data.js`를 캐릭터별 옷장 `.blend`로 바꾼다. `bpy` 필요 |
-| `tools/char.py` | 캐릭터 머리와 몸 모델링. 단발 캐릭터는 머리만 여기서 만들고 몸은 `items.py`의 옷과 공용 몸을 쓴다. 캐릭터 단독 렌더에는 Blender 5.3의 `bpy`가 필요하다 |
+| `tools/char.py` | 캐릭터 머리와 몸 모델링. 단발 캐릭터는 머리만 여기서 만들고 다리는 `items.py`의 `CLEG`에 있다. 캐릭터 단독 렌더에는 Blender 5.3의 `bpy`가 필요하다 |
 
 ## 옷 추가
 
