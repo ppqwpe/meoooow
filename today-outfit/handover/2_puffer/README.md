@@ -1,5 +1,7 @@
 # 은테 캐릭터 모델링 인수인계
 
+## [▶ 게임 바로 하기](https://ppqwpe.github.io/meoooow/today-outfit/)
+
 ![기본 모습](turnaround.png)
 
 ## 먼저 열 파일
