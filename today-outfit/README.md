@@ -1,6 +1,10 @@
 # 오늘 뭐 입지?
 
-## [▶ 게임 바로 하기](https://ppqwpe.github.io/meoooow/today-outfit/)
+## 게임 바로 하기
+
+- [▶ 뿔테의 옷장](https://ppqwpe.github.io/meoooow/today-outfit/glasses/)
+- [▶ 은테의 옷장](https://ppqwpe.github.io/meoooow/today-outfit/puffer/)
+- [둘이 같이 입혀 보기](https://ppqwpe.github.io/meoooow/today-outfit/)
 
 PS1풍 도트 로우폴리 옷 입히기 게임. 두 캐릭터에게 옷장에서 상의, 겉옷, 하의, 신발, 모자, 안경, 소품을 고르고 색과 머리색을 바꾼다.
 
@@ -20,6 +24,7 @@ PS1풍 도트 로우폴리 옷 입히기 게임. 두 캐릭터에게 옷장에�
 | 파일 | 내용 |
 | --- | --- |
 | `index.html` | 화면 구성과 스타일 |
+| `glasses/`, `puffer/` | 캐릭터별 게임 화면. `../game.js`와 `../data.js`를 함께 쓴다 |
 | `game.js` | 옷 목록과 색, 포즈, WebGL 렌더러, 옷장 UI |
 | `data.js` | 메시와 팔레트 텍스처. `tools/items.py`가 만든다 |
 | `tools/items.py` | 옷, 소품, 방 모델링 |
@@ -30,6 +35,6 @@ PS1풍 도트 로우폴리 옷 입히기 게임. 두 캐릭터에게 옷장에�
 
 1. `tools/items.py`의 `TOPS`, `OUTER`, `BOTTOMS`, `SHOES`, `HATS`, `EYES`, `PROPS` 중 하나에 항목을 넣는다.
 2. `python tools/items.py`로 `data.js`를 다시 만든다. numpy와 Pillow가 필요하다.
-3. `game.js`의 `CAT`에 같은 id로 이름과 기본 색을 넣는다. 모자, 안경, 헤드폰은 두 머리에 맞춰 자동으로 두 벌 만들어진다.
+3. `game.js`의 `CAT`에 같은 id로 이름과 기본 색을 넣고, 캐릭터별 게임에도 보이게 하려면 `CLOSET`에 id를 추가한다. 모자, 안경, 헤드폰은 두 머리에 맞춰 자동으로 두 벌 만들어진다.
 
 실제 인물을 참고해 만든 캐릭터다. 다른 작품이나 상업용으로 쓰려면 저장소 주인에게 먼저 묻는다.

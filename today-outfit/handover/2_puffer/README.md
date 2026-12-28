@@ -1,6 +1,6 @@
 # 은테 캐릭터 모델링 인수인계
 
-## [▶ 게임 바로 하기](https://ppqwpe.github.io/meoooow/today-outfit/)
+## [▶ 이 캐릭터 게임 바로 하기](https://ppqwpe.github.io/meoooow/today-outfit/puffer/)
 
 ![기본 모습](turnaround.png)
 
@@ -10,7 +10,7 @@
 | --- | --- |
 | `character.blend` | 확정된 기본 모습. 머리, 몸, 안경 3개 메시와 리그, 총 2,592 삼각형 |
 | `character.glb` | 위와 같은 모델의 교환용 파일. 조명에 반응하는 재질 |
-| `wardrobe.blend` | 게임용 몸에 옷 54벌을 각각 별도 오브젝트로 담은 파일 |
+| `wardrobe.blend` | 게임용 몸에 옷 55벌을 각각 별도 오브젝트로 담은 파일 |
 | `head_tex.png`, `body_tex.png` | `character.blend`의 256×256 텍스처 |
 | `turnaround.png`, `face_views.png`, `portrait.png`, `outfits.png` | 룩 기준 이미지 |
 
@@ -75,6 +75,7 @@ Blender 5.3에서 만들고 다시 열어 확인했다. 단위는 미터, 위쪽
 - 모든 옷이 같은 리그를 따라간다. 겉옷을 켤 때는 상의의 X, Y 크기를 0.93~0.97로 줄여야 뚫리지 않는다.
 - 비니, 볼캡, 버킷햇, 귀달이, 개구리 모자를 켜면 `head.tuft`를 끈다.
 - 모자, 안경, 헤드폰은 이 캐릭터 머리에 맞춘 것이다. 나머지 옷은 두 캐릭터가 같은 메시를 쓴다.
+- 게임에서는 캐릭터마다 옷 목록과 방 색이 다르다. `game.js`의 `CLOSET`, `REPAINT`에서 바꾼다. 체형 비율은 `BUILD`에 있고 `.blend`에는 적용돼 있지 않다.
 - 확정본의 옷과 게임용 옷은 모양이 조금 다르다. 룩 기준은 `character.blend`다.
 
 ## 스크립트로 다시 만들기

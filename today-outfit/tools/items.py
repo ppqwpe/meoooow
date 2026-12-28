@@ -154,6 +154,13 @@ def stripe(part,i,j):
     if c: return (X,0,1)
     if part=='S': return (X if j%6<3 else M,.2)
     return (X if j%7<3 and j>9 else M,.2)
+def nordic(part,i,j):      # burgundy knit with two bands of pale stitches
+    c=crew(i,j,part,5)
+    if isinstance(c,tuple): return c
+    if c or part in 'FB' and j>54 or part=='S' and j>27: return (M,-.9 if i%2 else .2,1)
+    for a in ((24,38) if part!='S' else (12,20)):
+        if a<=j<a+7: return (X,.9 if (i+j)%3 else -.6,1) if j-a in(0,3,6) else (GRN,-1.2 if (i+j)%2 else -.4,1)
+    return (M,.4 if i%4<2 else -.35)
 def hoodie(part,i,j):
     c=crew(i,j,part,6)
     if isinstance(c,tuple): return (X,-1,1)
@@ -303,7 +310,7 @@ def cardi(part,i,j):
     if part=='F' and 8.5<abs(i-27.5)<12: return (GLD,.8,1) if j%10==5 and i in(17,18) else (X,-.6 if j%2 else 0,1)
     return (M,.45 if (i+(j//2))%3==0 else -.15)
 TOPS=dict(tee=garment(tee,base=3.,fit=.004,sfit=.006,sleeve='short'),stripe=garment(stripe,fit=.004,sfit=0),hoodie=garment(hoodie,fit=.016,sfit=.010,hood=True),check=garment(check,fit=.010,sfit=.003,collar='open'),knit=garment(knit,fit=.012,sfit=.008,neck=.028),jersey=garment(jersey,fit=.016,sfit=.012,sleeve='short'),hawaii=garment(hawaii,fit=.014,sfit=.010,sleeve='short',collar='open'),sweat=garment(sweat,fit=.014,sfit=.010),
-    toast=garment(monster(toast),base=3.,fit=.012,sfit=.010,sleeve='short'),octo=garment(monster(octo),base=3.,fit=.012,sfit=.010,sleeve='short'),owl=garment(monster(owl),base=3.,fit=.012,sfit=.010,sleeve='short'),yam=garment(monster(yam),base=3.,fit=.012,sfit=.010,sleeve='short'),monhood=garment(monster(octo,True),fit=.016,sfit=.010,hood=True))
+    toast=garment(monster(toast),base=3.,fit=.012,sfit=.010,sleeve='short'),octo=garment(monster(octo),base=3.,fit=.012,sfit=.010,sleeve='short'),owl=garment(monster(owl),base=3.,fit=.012,sfit=.010,sleeve='short'),yam=garment(monster(yam),base=3.,fit=.012,sfit=.010,sleeve='short'),nordic=garment(nordic,fit=.014,sfit=.012),monhood=garment(monster(octo,True),fit=.016,sfit=.010,hood=True))
 gp=(0,11)
 OUTER=dict(puffer=garment(puffy,fit=.026,sfit=.020,hem=.96,gap=gp,neck=.055,puff=.020,base=2.4),varsity=garment(varsity,fit=.026,sfit=.017,gap=gp,neck=.02),cardi=garment(cardi,fit=.022,sfit=.013,gap=gp),coat=garment(coat,fit=.028,sfit=.018,hem=.46,gap=gp,collar='yes'),longpuff=garment(longpuff,fit=.030,sfit=.022,hem=.34,gap=gp,neck=.06,puff=.018,base=2.4),fleece=garment(fleece,fit=.026,sfit=.018,gap=gp,neck=.045,base=2.8),rain=garment(rain,fit=.028,sfit=.018,hem=.62,gap=gp,hood=True,base=3))
 # ---------------------------------------------------------------- bottoms  (tile 32x64, u wraps the leg, front at u=0)
