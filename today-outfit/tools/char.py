@@ -211,6 +211,36 @@ for sg,sd in ((-1,'R'),(1,'L')):
 bd.v=[(x,y,bz(z)) for x,y,z in bd.v]
 # ------------------------------------------------------------------ TEXTURES (painted)
 H=np.zeros((256,256,3))
+EYE=MOUTH=''            # selfie expressions swap these two; '' is the everyday face
+def eye_ex(h,sx,z,c):
+    k=EYE
+    if k=='wink': k='happy' if sx<0 else ''
+    if k=='happy':
+        a=109-((h-33)/15.5)**2*8.5
+        if 18<h<48.5 and a-1<z<a+3: return R(36,22,24)
+    elif k=='wide':
+        q=((h-33)/14.5)**2+((z-105.5)/11)**2
+        if q<1: return R(24,16,18) if ((h-33)/6)**2+((z-105.5)/6.5)**2<1 and not (z>107 and (sx>0)==(h<33) and abs(h-33)<4.5) else R(255,253,248)
+        if q<1.42: return R(40,24,26)
+    elif k=='heart':
+        a,b=(h-33)/13,(z-104)/12
+        if (a*a+b*b-.55)**3-a*a*b**3*1.5<0: return R(226,44,72) if not (a<-.15 and b>.2 and a>-.5) else R(255,170,186)
+    return c
+def mouth_ex(h,sx,z,c):
+    if MOUTH=='grin':
+        lo=47-15*math.sqrt(max(0,1-(h/19)**2))
+        if h<19 and lo<z<=48: return R(236,120,128) if z<lo+6 and h<11 else R(112,32,40)
+        if h<21.5 and (48<z<50.8 and h>15): return R(140,62,60)
+    elif MOUTH=='o':
+        q=(h/8)**2+((z-41)/9.5)**2
+        if q<1: return R(112,32,40)
+        if q<1.7: return R(224,132,126)
+    elif MOUTH=='kiss':
+        if (h/9)**2+((z-42.5)/7)**2<1: return R(140,48,56) if 41<z<44.2 and h<4 else R(236,116,124)
+    elif MOUTH=='tongue':
+        if h<20 and 43<z<=46+max(0,h-12)*.5: return R(140,58,58)
+        if 0<sx<14 and 29<z<=43 and ((sx-7)/7)**2+(max(0,37-z)/8)**2<1: return R(240,128,138) if abs(sx-7)>1.6 else R(212,92,108)
+    return c
 def facecol(h,sx,z,y,j,i):
     t=4.0-.9*(1 if y+(z-70)*.55>-22 else 0)-(1.0 if z<4 else 0)
     if A: t-=.35*g(h,33,20)*g(z,120,6)
@@ -219,6 +249,7 @@ def facecol(h,sx,z,y,j,i):
     t-=.8*(h<10)*(26<z<30)
     c=pal(SK,t)
     if g(h,45,12)*g(z,77,9)>.42: c=c*.8+np.array([240,130,120] if not A else [236,140,122])*.2
+    c0=c
     if A:
         up=42.5+(max(0,h-12)/12)**2*2.2; 
         if h<20 and abs(z-up)<1.75: c=R(124,62,58)
@@ -230,10 +261,12 @@ def facecol(h,sx,z,y,j,i):
         elif h<12 and 45.2<z<=48.4: c=R(214,132,124) if h>3 else R(228,160,148)
         elif h<13 and 39.5<z<=42.4: c=R(232,142,136)
         elif h<9.5 and 36.7<z<=39.5: c=R(238,162,152) if h<5 else R(222,130,126)
+    if MOUTH: c=mouth_ex(h,sx,z,c0)
     # brows
     if A:
         if 11<h<49 and np.interp(h,[11,34,49],[125.5,127,124])<z<np.interp(h,[11,20,36,49],[133,135.5,136,128.5]): c=HR[1] if h>14 else HR[2]
     elif 12<h<49 and np.interp(h,[12,33,49],[121.5,124,119.5])<z<np.interp(h,[12,20,35,49],[128,130.5,131,124.5]): c=HR[3] if h<17 or z<np.interp(h,[12,33,49],[121.5,124,119.5])+2.6 else HR[2]
+    c1=c
     # eyes
     if A:
         if 114<z<117.5 and 20<h<46: c=SK[3]
@@ -253,16 +286,19 @@ def facecol(h,sx,z,y,j,i):
             if arc-3.2<z and ((sx<0 and 34<h<39) or (sx>0 and 27<h<32)): c=R(255,255,252)
         elif 24<h<42 and arc-10<z<=arc-7: c=SK[3]
         elif 21<h<46 and arc+3.2<=z<arc+6.2: c=SK[2]
+    if EYE and not (EYE=='wink' and sx>=0): c=eye_ex(h,sx,z,c1)
     return c
-for j in range(TH):
-    for i in range(TW):
-        th=2*math.pi*(i+.5)/TW; z=TOP-(j+.5)/TH*TOP; k=th/(2*math.pi)*N; k0=int(k); fr=k-k0
-        p=surf(2*math.pi*k0/N,z)*(1-fr)+surf(2*math.pi*(k0+1)/N,z)*fr; a=math.degrees(th); a=a if a<=180 else 360-a
-        c=facecol(abs(p[0]),p[0],z,p[1],j,i) if a<95 else pal(SK,3.0 if a<150 else 2.9)
-        e=edge(a)
-        if z>e+2: c=HR[1]
-        elif z>e-(4 if A else 9) and a<60: c=SK[3]                            # shadow under the fringe
-        H[j,i]=c
+def paint_face(H):
+    for j in range(TH):
+        for i in range(TW):
+            th=2*math.pi*(i+.5)/TW; z=TOP-(j+.5)/TH*TOP; k=th/(2*math.pi)*N; k0=int(k); fr=k-k0
+            p=surf(2*math.pi*k0/N,z)*(1-fr)+surf(2*math.pi*(k0+1)/N,z)*fr; a=math.degrees(th); a=a if a<=180 else 360-a
+            c=facecol(abs(p[0]),p[0],z,p[1],j,i) if a<95 else pal(SK,3.0 if a<150 else 2.9)
+            e=edge(a)
+            if z>e+2: c=HR[1]
+            elif z>e-(4 if A else 9) and a<60: c=SK[3]                            # shadow under the fringe
+            H[j,i]=c
+paint_face(H)
 lock=r2.normal(size=200); lock2=r2.normal(size=200)
 for j in range(HH):
     for i in range(HWID):

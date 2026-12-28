@@ -5,7 +5,7 @@ if len(sys.argv)<2:      # no argument: build both characters and merge them int
     import subprocess
     parts=[]
     for who in 'ab': subprocess.check_call([sys.executable,os.path.abspath(__file__),who]); f=os.path.join(HERE,f'part_{who}.json'); parts.append(json.load(open(f))); os.remove(f)
-    parts[0]['mesh'].update(parts[1]['mesh']); parts[0]['skin']={'a':parts[0]['skin'],'b':parts[1]['skin']}
+    parts[0]['mesh'].update(parts[1]['mesh']); parts[0]['face']={'a':parts[0]['face'],'b':parts[1]['face']}; parts[0]['skin']={'a':parts[0]['skin'],'b':parts[1]['skin']}
     s='window.DRESS='+json.dumps(parts[0],separators=(',',':'))+';'; open(os.path.join(HERE,'..','data.js'),'w',encoding='utf-8').write(s); print(len(s)//1024,'KB',len(parts[0]['mesh']),'meshes'); sys.exit()
 WHO=sys.argv[1]; sys.argv=['char.py',WHO]; HO=0 if WHO=='a' else 11     # hats sit further out on the fuller hair
 src=open(os.path.join(HERE,'char.py'),encoding='utf-8').read()
@@ -425,6 +425,17 @@ def sub(a,b,name):
             z=TOP-(j+.5)/TH*TOP; a_=360*(i+.5)/TW; a_=min(a_,360-a_)
             if a_<50 and z<140 and o.t[j,i][0]==3: o.t[j,i]=H[j,i]
     return o
+FACES={}
+for n_,(e_,m_) in dict(happy=('happy','grin'),wink=('wink','tongue'),kiss=('happy','kiss'),wow=('wide','o'),love=('heart','grin')).items():
+    globals().update(EYE=e_,MOUTH=m_); F_=np.zeros((TH,TW,3)); paint_face(F_)
+    for j in range(TH):      # scalp follows the hair colour, brows and lashes do not
+        for i in range(TW):
+            z=TOP-(j+.5)/TH*TOP; a_=360*(i+.5)/TW; a_=min(a_,360-a_)
+            if not (a_<50 and z<140):
+                for k in range(5):
+                    if np.abs(F_[j,i]-HR[k]).sum()<.5: F_[j,i]=HAIR[k]; break
+    FACES[n_]=F_
+globals().update(EYE='',MOUTH='')
 HEAD=dict(skin=sub(0,MARK['hair'],'skin'),hair=sub(MARK['hair'],MARK['tuft'],'hair'),tuft=sub(MARK['tuft'],MARK['neck'],'tuft'),neck=sub(MARK['neck'],len(hd.f),'neck'))
 # ---------------------------------------------------------------- hats (on the skull surface)
 def dome(o,zf,zb,off,n=16,rows=(0,.3,.62,.86),topz=16,u=(0,48),v=(0,24),sq=1.):
@@ -540,7 +551,9 @@ for s in(-1,1):
 phones.paint(0,0,8,8,lambda i,j:T(M,2.8)); phones.paint(0,8,16,8,lambda i,j:T(M,3) if j<3 else T(BLK,1.6)); phones.paint(16,0,8,8,lambda i,j:T(X,3))
 coffee=G(24,16); cr=[coffee.ring((-.250,-.112,z),r_,r_,'hand.R',8) for z,r_ in((.715,.026),(.800,.036),(.805,.039),(.822,.036))]; coffee.tube(cr,[13,5,3.5,1],.2,15.8); coffee.cap(cr[-1],(-.250,-.112,.824),'hand.R',(20,2)); coffee.paint(0,0,16,16,lambda i,j:T(WHT,4) if j<4 else (T(M,2.8) if 6<j<11 else T(CRM,3.4))); coffee.paint(16,0,8,8,lambda i,j:T(WHT,3.6))
 balloon=G(32,24); s0=[balloon.add((-.27+dx,-.10,z),'hand.R',True) for z,dx in((.80,-.002),(.80,.002),(1.64,.002),(1.64,-.002))]; balloon.face(s0,[(30,20)]*4); bl=[balloon.ring((-.27,-.10,z),r_,r_,'hand.R',10,raw=True) for z,r_ in((1.64,.012),(1.69,.075),(1.78,.125),(1.88,.135),(1.97,.09))]; balloon.tube(bl,[15,12,9,5,2],.2,27.8); balloon.cap(bl[-1],(-.27,-.10,2.005),'hand.R',(3,1),True); balloon.paint(0,0,28,16,lambda i,j:T(WHT,4) if 22<i<25 and 4<j<8 else T(M,3.2-(j>10)*.8+(j<3)*.6)); balloon.paint(28,16,4,8,lambda i,j:T(WHT,3))
-PROPS=dict(phones=phones,scarf=scarf,tie=tie,cross=cross,pack=pack,coffee=coffee,balloon=balloon)
+phone=G(24,16); phone.box((-.286,-.108,.625),(-.214,-.092,.775),'hand.R',dict([('F',(0,0,8,15)),('B',(0,0,8,15)),('*',(10,2,14,8))]))      # for the mirror selfie
+phone.paint(0,0,8,16,lambda i,j:T(SKY,4) if (i,j) in((1,12),(1,10)) else T(BLK,2 if (i in(1,2,3) and j>8) else 3)); phone.paint(8,0,8,16,lambda i,j:T(BLK,1))
+PROPS=dict(phone=phone,phones=phones,scarf=scarf,tie=tie,cross=cross,pack=pack,coffee=coffee,balloon=balloon)
 # ---------------------------------------------------------------- room
 room=G(256,256); RB=lambda a,b,uv,g='hips':room.box(a,b,g,uv)
 def quad(p,uv,g='hips'): room.face([room.add(q,g,True) for q in p],uv)
@@ -634,4 +647,7 @@ put('hat',HATS,.66);put('eyes',EYES,.9)
 if WHO=='a':
     put('top',TOPS);put('outer',OUTER);put('bottom',BOTTOMS);put('shoes',SHOES,.7);put('prop',PROPS,.7);D['mesh']['body']=pack_(body,.7);D['mesh']['room']=pack_(room,.80,True)
 else: put('prop',{'phones':phones},.7)
+D['face']={}
+for n_,F_ in FACES.items():
+    pal,idx=np.unique(F_.reshape(-1,3).round().astype(int),axis=0,return_inverse=True); D['face'][n_]=dict(w=TW,h=TH,pal=pal.tolist(),t=base64.b64encode(idx.reshape(-1).astype('u1').tobytes()).decode())
 json.dump(D,open(os.path.join(HERE,f'part_{WHO}.json'),'w'))

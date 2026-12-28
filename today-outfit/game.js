@@ -6,6 +6,7 @@ const NAMES = {white:'흰색',black:'검정',gray:'회색',red:'빨강',orange:'
 const DYE = ['white','black','gray','red','orange','yellow','green','teal','blue','navy','sky','pink','purple','brown','beige'];
 // [id, name, main colour, accent colour]
 const CAT = [
+ {id:'look',name:'코디'},
  {id:'top',name:'상의',items:[['tee','반팔 티','white','black'],['stripe','스트라이프 티','white','navy'],['hoodie','후드티','gray','white'],['check','체크 셔츠','red','yellow'],['knit','꽈배기 니트','beige','brown'],['jersey','축구 유니폼','blue','white'],['hawaii','하와이안 셔츠','teal','pink'],['sweat','외계인 맨투맨','purple','green'],['toast','식빵 공룡 티','sky','white'],['octo','구름 문어 티','navy','white'],['owl','선인장 부엉이 티','orange','white'],['yam','우주 고구마 티','black','white'],['monhood','문어 빅프린트 후드','black','white'],['ramen','라면 거북이 빅티','teal','white'],['nordic','버건디 니트','wine','white']]},
  {id:'outer',name:'겉옷',none:1,items:[['puffer','숏패딩','teal','black'],['longpuff','롱패딩','black','white'],['fleece','뽀글이','beige','brown'],['varsity','야구점퍼','navy','beige'],['cardi','가디건','green','beige'],['coat','롱코트','brown','black'],['rain','노란 우비','yellow','white']]},
  {id:'bottom',name:'하의',items:[['jeans','청바지','denim','white'],['baggy','배기 바지','orange','white'],['wide','와이드 청바지','denim','white'],['jogger','조거 팬츠','gray','white'],['shorts','반바지','beige','white'],['cargo','카고 바지','green','white'],['slacks','슬랙스','black','white'],['track','트레이닝 바지','navy','white'],['pajama','잠옷 바지','sky','white']]},
@@ -75,24 +76,27 @@ const camera=(tx,tz,dist,lift)=>mul(rx(-Math.PI/2+Math.atan2(lift,dist)),mv(-tx,
 // ---------- renderer: snapped vertices, nearest texels, 15-bit dither ----------
 const VS=`attribute vec3 p;attribute vec2 u;attribute float b,s;uniform mat4 B[${NB}];uniform mat4 V,M;uniform vec2 R;uniform vec2 K;varying vec2 v;varying float l;
 void main(){vec3 q=p*4.096;q.xy*=(b<1.5?K.x:1.);vec4 c=V*M*B[int(b+.5)]*vec4(q,1.);vec2 g=R*.5;c.xy=floor(c.xy/c.w*g+.5)/g*c.w;gl_Position=c;v=u;l=s*1.1;}`;
-const FS=`precision highp float;uniform sampler2D T;uniform float A;varying vec2 v;varying float l;
+const FS=`precision highp float;uniform sampler2D T;uniform float A,F;varying vec2 v;varying float l;
 float d2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}
-void main(){vec3 c=texture2D(T,v).rgb*l*A;float d=d2(gl_FragCoord.xy*.5)*.25+d2(gl_FragCoord.xy);c=floor(c*31.+d*.9+.05)/31.;gl_FragColor=vec4(c,1.);}`;
+void main(){vec3 c=texture2D(T,v).rgb*l*A;float g=dot(c,vec3(.3,.59,.11));
+if(F>.5){if(F<1.5)c=vec3(g*1.08);else if(F<2.5)c=pow(c,vec3(.9))*vec3(1.1,1.,.82)+vec3(.04,.02,.03);else if(F<3.5)c=mix(c,vec3(1.,.74,.82),.24)*1.06;else if(F<4.5)c=c*vec3(.84,.98,1.14)+vec3(.0,.01,.04);else c=mix(vec3(.10,.22,.12),vec3(.72,.84,.36),floor(clamp(g,0.,.999)*4.)/3.);}
+float d=d2(gl_FragCoord.xy*.5)*.25+d2(gl_FragCoord.xy);c=floor(c*31.+d*.9+.05)/31.;gl_FragColor=vec4(c,1.);}`;
 function Painter(cv){
   const gl=cv.getContext('webgl',{antialias:false,alpha:true,preserveDrawingBuffer:true}); if(!gl) return null;
   const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o};
   const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
-  const A={},U={};for(const n of 'pubs')A[n]=gl.getAttribLocation(pr,n);for(const n of ['B','V','M','R','T','A','K'])U[n]=gl.getUniformLocation(pr,n);
+  const A={},U={};for(const n of 'pubs')A[n]=gl.getAttribLocation(pr,n);for(const n of ['B','V','M','R','T','A','K','F'])U[n]=gl.getUniformLocation(pr,n);
   for(const n in A)gl.enableVertexAttribArray(A[n]);gl.enable(gl.DEPTH_TEST);
   const buf={},tex={};
   const vb=(d,t)=>{const o=gl.createBuffer();gl.bindBuffer(t||gl.ARRAY_BUFFER,o);gl.bufferData(t||gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);return o};
   const HIDE={arms:[4,5,6,10,11,12,20],upper:[4,10]};   // bones whose triangles are left out under outerwear
   const mesh=(k,v)=>buf[k+(v||'')]||(m=>{let ix=m.i;if(v){const o=[];for(let i=0;i<ix.length;i+=3)if(!HIDE[v].includes(m.b[ix[i]])&&!HIDE[v].includes(m.b[ix[i+1]])&&!HIDE[v].includes(m.b[ix[i+2]]))o.push(ix[i],ix[i+1],ix[i+2]);ix=new Uint16Array(o)}return buf[k+(v||'')]={p:vb(m.p),u:vb(m.u),b:vb(m.b),s:vb(m.s),i:vb(ix,gl.ELEMENT_ARRAY_BUFFER),n:ix.length}})(MESH[k]);
-  const texture=(k,cols)=>{const id=k+'|'+cols.join();if(tex[id])return tex[id];const m=MESH[k],R=[0,ramp(cols[0]),ramp(cols[1]),ramp(cols[2]||cols[0]),D.skin[cols[3]||'a']],pal=m.pal.map(c=>c[1]===0&&c[0]>0&&c[0]<5&&c[2]<5?R[c[0]][c[2]]:c),o=new Uint8Array(m.w*m.h*4);
+  const texture=(k,cols)=>{const face=cols[4]&&k.endsWith('head.skin')?D.face[cols[3]||'a'][cols[4]]:null,id=k+'|'+cols.slice(0,4).join()+(face?cols[4]:'');if(tex[id])return tex[id];const m=MESH[k],R=[0,ramp(cols[0]),ramp(cols[1]),ramp(cols[2]||cols[0]),D.skin[cols[3]||'a']],pal=m.pal.map(c=>c[1]===0&&c[0]>0&&c[0]<5&&c[2]<5?R[c[0]][c[2]]:c),o=new Uint8Array(m.w*m.h*4);
     if(k==='room'&&SOLO==='b')for(let i=0;i<pal.length;i++){const q=REPAINT[pal[i].map(v=>v.toString(16).padStart(2,'0')).join('')];if(q)pal[i]=rgb('#'+q)}
     for(let i=0;i<m.t.length;i++){const c=pal[m.t[i]];o[i*4]=c[0];o[i*4+1]=c[1];o[i*4+2]=c[2];o[i*4+3]=255}
+    if(face){face.b??=bytes(face.t,Uint8Array);const fp=face.pal.map(c=>c[1]===0&&c[0]>0&&c[0]<5&&c[2]<5?R[c[0]][c[2]]:c);for(let y=0;y<face.h;y++)for(let x=0;x<face.w;x++){const c=fp[face.b[y*face.w+x]],q=(y*m.w+x)*4;o[q]=c[0];o[q+1]=c[1];o[q+2]=c[2]}}
     const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,m.w,m.h,0,gl.RGBA,gl.UNSIGNED_BYTE,o);for(const [a,b] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);return tex[id]=t};
-  return {gl,pose(b){gl.uniformMatrix4fv(U.B,false,b)},begin(w,h,view,bones,bg){if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}gl.viewport(0,0,w,h);gl.clearColor(...bg);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(U.V,false,view);gl.uniformMatrix4fv(U.B,false,bones);gl.uniform2f(U.R,w,h);gl.uniform1i(U.T,0)},
+  return {gl,pose(b){gl.uniformMatrix4fv(U.B,false,b)},begin(w,h,view,bones,bg){if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}gl.viewport(0,0,w,h);gl.clearColor(...bg);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(U.V,false,view);gl.uniformMatrix4fv(U.B,false,bones);gl.uniform2f(U.R,w,h);gl.uniform1i(U.T,0);gl.uniform1f(U.F,0)},filter(n){gl.uniform1f(U.F,n)},
     draw(k,cols,model,lum=1,squeeze=1,hide){const m=mesh(k,hide);gl.uniformMatrix4fv(U.M,false,model);gl.uniform1f(U.A,lum);gl.uniform2f(U.K,squeeze,1);gl.bindTexture(gl.TEXTURE_2D,texture(k,cols));
       const at=(n,s,t,z)=>{gl.bindBuffer(gl.ARRAY_BUFFER,m[n]);gl.vertexAttribPointer(A[n],s,t,z,0,0)};at('p',3,gl.SHORT,true);at('u',2,gl.UNSIGNED_SHORT,true);at('b',1,gl.UNSIGNED_BYTE,false);at('s',1,gl.UNSIGNED_BYTE,true);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.i);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0)}};
@@ -112,7 +116,7 @@ const RAD=Math.PI/180;
 let door=0; const last={};
 const BULK={longpuff:13,puffer:11,fleece:7,coat:7,rain:7,varsity:6,cardi:4};   // thick sleeves push the arms out
 function skeleton(P,smooth,w,s){
-  const push=BULK[s.outer]||0; if(push){P={...P};for(const [n,d] of [['aL',-1],['aR',1]]){const v=P[n]||[0,0,0];if(Math.abs(v[1])<30)P[n]=[v[0],v[1]+d*Math.max(0,push-Math.abs(v[1])*.4),v[2]]}}
+  const push=BULK[s.outer]||0; if(push&&!P.pin){P={...P};for(const [n,d] of [['aL',-1],['aR',1]]){const v=P[n]||[0,0,0];if(Math.abs(v[1])<30)P[n]=[v[0],v[1]+d*Math.max(0,push-Math.abs(v[1])*.4),v[2]]}}
   const out=new Float32Array(NB*16),W=[]; if(holding(s)&&P.aR&&pose!=='cheer'&&pose!=='dance'){P={...P,aR:[4,9,0],fR:[s.prop.includes('coffee')?-72:-18,0,0],hR:[s.prop.includes('coffee')?66:14,0,0]}}
 const cur={},L=last[w]; for(const n of BN){const v0=P[n]||[0,0,0],l=smooth&&L?L[n]:v0;cur[n]=v0.map((v,i)=>l[i]+(v-l[i])*(smooth||1))} if(smooth)last[w]=cur;
   cur.kL=cur.tL.map(v=>v*.96); cur.kR=cur.tR.map(v=>v*.96);      // coat tails follow the thighs
@@ -123,9 +127,9 @@ const cur={},L=last[w]; for(const n of BN){const v0=P[n]||[0,0,0],l=smooth&&L?L[
 const REST=(()=>{const o=new Float32Array(NB*16);for(let i=0;i<NB;i++)o.set(I4(),i*16);return o})();
 
 // ---------- what to draw for an outfit ----------
-function wear(s,o=who){
+function wear(s,o=who,face=''){
   const L=[],h=HAIRS[s.hair],w=C.white,add=(k,sq,hide)=>{const c=colorOf(k,s);L.push([own(k,o),[C[c[0]],C[c[1]],h,o],sq||1,hide])};
-  for(const k of ['head.skin','head.neck','head.hair','body'])L.push([own(k,o),[w,w,h,o],1,k==='body'&&s.outer?'upper':'']);
+  for(const k of ['head.skin','head.neck','head.hair','body'])L.push([own(k,o),[w,w,h,o,face],1,k==='body'&&s.outer?'upper':'']);
   if(!s.hat||s.hat==='party'||s.hat==='crown')L.push([own('head.tuft',o),[w,w,h,o],1]);
   add('bottom.'+s.bottom);add('top.'+s.top,s.outer?.93:1,s.outer?'arms':'');add('shoes.'+s.shoes);
   if(s.outer)add('outer.'+s.outer);if(s.hat)add('hat.'+s.hat);if(s.eyes)add('eyes.'+s.eyes);for(const p of s.prop)add('prop.'+p,s.outer&&(p==='cross'||p==='pack')?(BULK[s.outer]>10?1.24:1.13):1);
@@ -136,20 +140,90 @@ if(!P1){$('msg').textContent='이 브라우저에서는 3D 화면(WebGL)을 열 
 
 let spin=-.42, vel=0, hop=0, drag=null, t0=performance.now();
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const touch=matchMedia('(pointer:coarse)').matches, compact=matchMedia('(max-width:800px),(max-height:520px)');
+let lastDraw=0;
 function frame(now){
-  const t=(now-t0)/1000, r=view.getBoundingClientRect(); requestAnimationFrame(frame); if(!P1||r.width<2)return;
-  const asp=r.width/r.height, h=Math.min(400,Math.round(r.height/(r.height>700?2.2:1.7))), w=Math.round(h*asp);
-  if(!drag){spin+=vel;vel*=.93} if(hop>0)hop=Math.max(0,hop-.045); door+=(1-door)*(still?1:.035);
+  requestAnimationFrame(frame); if(touch&&now-lastDraw<30)return; // phones run at 30 fps: cooler hands, same look
+  lastDraw=now; const t=(now-t0)/1000, r=view.getBoundingClientRect(), ease=touch?.38:.22; if(!P1||r.width<2||document.hidden)return;
+  const asp=r.width/r.height, small=compact.matches&&!cam.on;
+  if(!drag){spin+=vel;vel*=touch?.87:.93} if(hop>0)hop=Math.max(0,hop-(touch?.09:.045)); door+=(1-door)*(still?1:touch?.07:.035);
+  if(cam.on)return selfie(t,r,asp,ease);
+  const h=Math.min(400,Math.round(r.height/(r.height>700?2.2:small?1.5:1.7))), w=Math.round(h*asp);
   const turn=still?0:(1-(1-hop)**2)*Math.PI*2*(hop>0?1:0);
-  const dist=(asp<.9?5.4:4.7)*(duo&&asp<.8?1.12:1), vm=mul(persp(.50,asp,.3,30),camera(asp>1.15?-.18:0,.99,dist*(asp<.62?1.25:1),.55));
-  const cast=duo?[['a',-.36],['b',.36]]:[[who,0]], pack=cast.map(([o,x])=>{const f=POSES[pose][1](still?0:t+(o==='a'?0:.35)),me=o===who;return{o,B:skeleton(f,.22,o,ALL[o]),M:mul(mv(x,-.05,(f.z||0)+(me?Math.sin(hop*Math.PI)*.10:0)),mul(rz(spin+(me?turn:0)),grow(BUILD[o])))}});
+  const dist=(asp<.9?5.4:small?5.0:4.7)*(duo&&asp<.8?1.12:1), vm=mul(persp(.50,asp,.3,30),camera(asp>1.15&&!small?-.18:0,small?.80:.99,dist*(asp<.62?1.25:1),.55));
+  const cast=duo?[['a',-.36],['b',.36]]:[[who,0]], pack=cast.map(([o,x])=>{const f=POSES[pose][1](still?0:t+(o==='a'?0:.35)),me=o===who;return{o,B:skeleton(f,ease,o,ALL[o]),M:mul(mv(x,-.05,(f.z||0)+(me?Math.sin(hop*Math.PI)*.10:0)),mul(rz(spin+(me?turn:0)),grow(BUILD[o])))}});
   P1.begin(w,h,vm,skeleton({},0,'room',{prop:[],outer:null}),[1,.87,.62,1]);   // the room stays still while people move
   P1.draw('room',[C.white,C.white],I4(),1.04);
   for(const {o,B,M} of pack){P1.pose(B);for(const [k,c,q,v] of wear(ALL[o],o))P1.draw(k,c,M,1,q,v)}
 }
+
+// ---------- selfie camera ----------
+const cam={on:false,mode:'one',face:'',shot:'front',bg:'room',fil:0,deco:'none',menu:'face',busy:false};
+const FACE={'':'기본',happy:'활짝',wink:'윙크',kiss:'뽀뽀',wow:'깜짝',love:'반함'};
+const FIL=['원본','흑백','필름','분홍','시원','게임기'];
+const DECO={none:'없음',heart:'하트',star:'반짝',petal:'꽃잎',ears:'토끼 귀',date:'날짜'};
+const BGS={room:'내 방',sunset:'노을',night:'별밤',dots:'땡땡이',check:'체크',mint:'민트'};
+// name, camera [height, distance, lift, field of view], pose
+const SHOTS={
+ front:['정면',[1.565,1.12,.06,.78],t=>({head:[-1,5+sin(t*1.1)*1.5,-4],spine:[0,3,0],aL:[-86,-16,0],fL:[-10,0,0],aR:[0,8,0],fR:[-14,0,0]})],
+ high:['위에서',[1.53,1.02,.50,.78],t=>({head:[-20,8+sin(t*1.1)*1.5,-5],spine:[-3,3,0],aL:[-112,36,0],fL:[-6,8,0],aR:[0,8,0],fR:[-14,0,0]})],
+ low:['아래서',[1.60,1.05,-.34,.78],t=>({head:[9,-5+sin(t*1.1)*1.5,3],spine:[2,-2,0],aL:[-58,-18,0],fL:[-10,0,0],aR:[0,8,0],fR:[-14,0,0]})],
+ hi:['손인사',[1.55,1.55,.06,.70],t=>({head:[0,8,6],spine:[0,2,0],aL:[0,-9,0],fL:[-14,0,0],pin:1,aR:[-38,20,3],fR:[-98,3+sin(t*7)*7,5],hR:[-19,15,-2]})],
+ flower:['꽃받침',[1.54,1.10,.10,.74],t=>({head:[-4,sin(t*1.6)*6,0],pin:1,aR:[-32,15,14],fR:[-116,15,15],hR:[-34,6,2],aL:[-32,-15,-14],fL:[-116,-15,-15],hL:[-34,-6,-2]})],
+ mirror:['거울샷',[1.18,2.75,.10,.62],t=>({head:[6,4+sin(t*1.1),6],hips:[0,3,0],spine:[0,-5,0],aR:[-34,20,0],fR:[-108,-26,0],hR:[-8,0,0],aL:[6,-18,0],fL:[-10,42,0],tL:[-6,-4,0],sL:[8,0,0]})]};
+const filt=c=>{let [r,g,b]=c.map(v=>v/255);const y=r*.3+g*.59+b*.11,f=cam.fil;
+  if(f===1)r=g=b=y*1.08;else if(f===2){r=r**.9*1.1+.04;g=g**.9+.02;b=b**.9*.82+.03}else if(f===3){r=(r*.76+.24)*1.06;g=(g*.76+.178)*1.06;b=(b*.76+.197)*1.06}else if(f===4){r*=.84;g=g*.98+.01;b=b*1.14+.04}else if(f===5){const q=Math.floor(Math.min(y,.999)*4)/3;r=.10+.62*q;g=.22+.62*q;b=.12+.24*q}
+  return [r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v*255))))};
+const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+function backdrop(g,w,h){ // painted behind the figure when the room is off
+  const im=g.createImageData(w,h),u=Math.round(h/20),hash=(x,y)=>{const s=sin(x*127.1+y*311.7)*43758.5;return s-Math.floor(s)};
+  const mix=(L,p)=>{const i=Math.min(L.length-2,Math.floor(p*(L.length-1))),f=p*(L.length-1)-i;return L[i].map((v,k)=>v+(L[i+1][k]-v)*f)};
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let c;const d=(BAY[(y%4)*4+x%4]/16-.5)/9,p=Math.max(0,Math.min(1,y/h+d));
+    if(cam.bg==='sunset'){c=mix([[92,70,150],[232,110,132],[255,176,104],[255,222,146]],Math.floor(p*9)/9);if(Math.hypot(x-w*.74,y-h*.52)<h*.13&&!(y>h*.52&&y%6<2))c=[255,240,190];if(y>h*.80+sin(x*.09)*5+sin(x*.031)*7)c=[70,52,104]}
+    else if(cam.bg==='night'){c=mix([[18,20,58],[38,40,102],[84,70,150]],Math.floor(p*8)/8);const a=Math.floor(x/9),b=Math.floor(y/9);if(hash(a,b)>.80){const q=Math.floor(hash(b,a)*7)+1;if(x%9===q&&y%9===4||hash(a+3,b)>.75&&(x%9===q&&Math.abs(y%9-4)<2||y%9===4&&Math.abs(x%9-q)<2))c=[255,244,196]}const m=Math.hypot(x-w*.2,y-h*.17);if(m<h*.085&&Math.hypot(x-w*.2-h*.04,y-h*.155)>h*.072)c=[255,236,160]}
+    else if(cam.bg==='dots'){const q=u*2.4,o=Math.floor(y/q)%2*q/2,X=(x+o)%q-q/2,Y=y%q-q/2;c=Math.hypot(X,Y)<u*.52?[255,246,223]:[255,150,176]}
+    else if(cam.bg==='check'){const q=u*1.5;c=(Math.floor(x/q)+Math.floor(y/q))%2?[255,217,120]:[255,246,223]}
+    else c=mix([[176,226,214],[214,242,232]],Math.floor(p*6)/6);
+    c=filt(c);const i=(y*w+x)*4;im.data[i]=c[0];im.data[i+1]=c[1];im.data[i+2]=c[2];im.data[i+3]=255}
+  g.putImageData(im,0,0);
+}
+const SPR={heart:['.XX.XX.','XXXXXXX','XXXXXXX','.XXXXX.','..XXX..','...X...'],star:['...X...','...X...','..XXX..','XXXXXXX','..XXX..','...X...','...X...'],petal:['.XX.','XXXX','XXX.','.X..']};
+const DIG={0:'111101101101111',1:'010110010010111',2:'111001111100111',3:'111001111001111',4:'101101111001001',5:'111100111001111',6:'111100111101111',7:'111001001001001',8:'111101111101111',9:'111101111001111',"'":'010010000000000',' ':'000000000000000'};
+function stickers(g,w,h,t){
+  const put=(m,x,y,k,c)=>{g.fillStyle=c;m.forEach((r,j)=>[...r].forEach((q,i)=>q==='X'&&g.fillRect(Math.round(x+i*k),Math.round(y+j*k),k,k)))},k=Math.max(1,Math.round(h/150));
+  const spot=[[.10,.13,2],[.84,.10,1],[.90,.34,2],[.05,.40,1],[.80,.72,1],[.08,.70,2],[.24,.06,1],[.67,.05,2]];
+  if(cam.deco==='heart')spot.forEach(([x,y,s],i)=>{put(SPR.heart,w*x+k,h*y+sin(t*2+i)*3+k,k*s,'#7a1830');put(SPR.heart,w*x,h*y+sin(t*2+i)*3,k*s,i%2?'#ff8fab':'#e8334f')});
+  if(cam.deco==='star')spot.forEach(([x,y,s],i)=>{if(sin(t*3+i*1.9)>-.5)put(SPR.star,w*x,h*y,k*s,i%2?'#fff8dc':'#ffd23c')});
+  if(cam.deco==='petal')for(let i=0;i<18;i++){const p=(i*.137+t*.06*(1+i%3*.3))%1;put(SPR.petal,((i*.618)%1)*w+sin(t+i)*8,p*h*1.05-6,k*(i%3?1:2),i%2?'#ffb7cb':'#ff8fae')}
+  if(cam.deco==='date'){const d=new Date(),s="'"+[d.getFullYear()%100,d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join(' ');let x=w-(s.length*4)*k*1-6*k;const y=h-12*k;for(const c of s){[...DIG[c]].forEach((b,i)=>{if(b==='1'){g.fillStyle='#ff7a2a';g.fillRect(x+(i%3)*k,y+Math.floor(i/3)*k,k,k)}});x+=4*k}}
+}
+let bgKey='';
+function selfie(t,r,asp,ease){
+  const h=Math.min(420,Math.round(r.height/(r.height>620?2:1.6))),w=Math.round(h*asp),S0=SHOTS[cam.shot],[tz,dist,lift,fov]=S0[1],two=duo&&!SOLO,wide=asp<.62?1.12:1,sway=still?0:1;
+  const vm=mul(persp(fov*wide,asp,.12,30),camera(sin(t*.7)*.006*sway,tz+sin(t*.9)*.004*sway,dist*(two?1.35:1),lift));
+  const cast=two?[['a',-.20],['b',.20]]:[[who,0]],mir=cam.shot==='mirror';
+  const pack=cast.map(([o,x],n)=>{let P=S0[2](still?0:t+n*.4);if(two&&n===0&&!mir&&cam.shot!=='flower')P={...P,aL:[0,-6,0],fL:[-10,0,0],head:[P.head[0],-P.head[1],P.head[2]]};const s={...ALL[o],prop:ALL[o].prop.filter(p=>p!=='coffee'&&p!=='balloon')};
+    return{o,s,B:skeleton(P,ease,o,s),M:mul(mv(x*(mir?1.5:1),0,0),mul(rz(spin),grow(BUILD[o])))}});
+  const room=cam.bg==='room';
+  P1.begin(w,h,vm,skeleton({},0,'room',{prop:[],outer:null}),[0,0,0,0]);P1.filter(cam.fil);
+  if(room)P1.draw('room',[C.white,C.white],I4(),1.04);
+  for(const {o,s,B,M} of pack){P1.pose(B);const L=wear(s,o,cam.face);
+    if(mir)L.push(['prop.phone',[C.black,C.black,C.black,o],1,'']);
+    for(const [k,c,q,v] of L)P1.draw(k,c,M,1.03,q,v)}
+  const bg=$('bg'),fx=$('fx'),key=[w,h,cam.bg,cam.fil].join();
+  if(bgKey!==key){bg.width=w;bg.height=h;if(!room)backdrop(bg.getContext('2d'),w,h);else{const g=bg.getContext('2d');g.fillStyle=`rgb(${filt([255,222,158])})`;g.fillRect(0,0,w,h)}bgKey=key}
+  if(fx.width!==w||fx.height!==h){fx.width=w;fx.height=h} const g=fx.getContext('2d');g.clearRect(0,0,w,h);
+  if(cam.deco==='ears')for(const {o,B,M} of pack)bunny(g,w,h,mul(vm,mul(M,B.subarray(3*16,4*16))),o);
+  stickers(g,w,h,still?1:t);
+}
+function bunny(g,w,h,m){ // two pixel ears pinned to the top of the head
+  const at=(x,y,z)=>{const c=[0,1,2,3].map(r=>m[r]*x+m[4+r]*y+m[8+r]*z+m[12+r]);return[(c[0]/c[3]+1)*w/2,(1-c[1]/c[3])*h/2]};
+  for(const s of [-1,1]){const a=at(s*.045,-.02,1.755),b=at(s*.085,-.02,1.93),n=Math.max(5,Math.hypot(b[0]-a[0],b[1]-a[1])),wd=n*.20;
+    for(const [k,c] of [[1.25,'#4a2a1c'],[1,'#fff6f2'],[.5,'#ff9fb6']]){g.fillStyle=c;for(let i=0;i<=n;i++){const p=i/n,q=wd*k*Math.sqrt(Math.max(0,1-(p*1.55-.62)**2/(.93)))*(k<1&&(p<.2||p>.86)?0:1);if(q>0)g.fillRect(Math.round(a[0]+(b[0]-a[0])*p-q),Math.round(a[1]+(b[1]-a[1])*p-(k>1&&p>.95?2:0)),Math.round(q*2),2)}}}
+}
 requestAnimationFrame(frame);
 view.onpointerdown=e=>{drag=e.clientX;vel=0;view.setPointerCapture(e.pointerId)};
-view.onpointermove=e=>{if(drag===null)return;const d=(e.clientX-drag)*.012;spin+=d;vel=d;drag=e.clientX};
+view.onpointermove=e=>{if(drag===null)return;const d=(e.clientX-drag)*.012;spin+=d;vel=d;drag=e.clientX;if(cam.on)spin=Math.max(-1.1,Math.min(1.1,spin))};
 view.onpointerup=view.onpointercancel=()=>drag=null;
 view.onkeydown=e=>{if(e.key==='ArrowLeft')vel=-.09;else if(e.key==='ArrowRight')vel=.09};
 
@@ -162,6 +236,9 @@ function snap(ctx,key,s,o){ // draws one garment, or a whole outfit, into a 2D c
   else{const v=mul(persp(.30,a,.1,40),camera(0,.93,7.2,.3));P2.begin(cv.width,cv.height,v,REST,[1,.91,.72,1]);for(const [k,c,q,v] of wear(s,w))P2.draw(k,c,mul(rz(-.4),grow(BUILD[w])),1,q,v)}
   ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(tcv,0,0);
 }
+
+const shelf=new Map();
+function thumb(id,w,h,paint){let c=shelf.get(id);if(!c){c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d'));if(shelf.size>400)shelf.clear();shelf.set(id,c)}const o=el('canvas',{width:w,height:h});o.getContext('2d').drawImage(c,0,0);return o}
 
 // ---------- closet ----------
 const el=(tag,o={},...kids)=>{const n=Object.assign(document.createElement(tag),o);n.append(...kids);return n};
@@ -176,28 +253,37 @@ function pick(c,i){
   else{S[c]=i;dyeFor=i?c+'.'+i:null}
   changed(true);
 }
-function firstDye(){ if(tab==='hair')return null; if(tab==='prop')return S.prop.length?'prop.'+S.prop.at(-1):null; return S[tab]?tab+'.'+S[tab]:null }
+function firstDye(){ if(tab==='hair'||tab==='look')return null; if(tab==='prop')return S.prop.length?'prop.'+S.prop.at(-1):null; return S[tab]?tab+'.'+S[tab]:null }
 function draw(){
   $('tabs').replaceChildren(...CAT.map(c=>{const b=el('button',{textContent:c.name,id:'tab-'+c.id,onclick(){tab=c.id;dyeFor=firstDye();draw();$('rack').scrollTop=0;$('tab-'+c.id).focus()}});b.setAttribute('role','tab');b.setAttribute('aria-selected',c.id===tab);return b}));
+  $('tab-'+tab)?.scrollIntoView?.({block:'nearest',inline:'center'});
   const cat=CAT.find(c=>c.id===tab), R=[];
+  if(tab==='look'){ // phones keep the ready-made and saved outfits here
+    const tile=(s,w,name,go)=>R.push(el('button',{className:'it look-it',onclick:go},thumb('L'+w+JSON.stringify(s),96,116,g=>snap(g,null,s,w)),el('span',{textContent:name})));
+    slots.forEach(({w,s},n)=>tile(s,w,'저장 '+(n+1),()=>wearSlot(w,s)));
+    LOOKS.forEach(([n,l])=>tile(lookOf(l),who,n,()=>{put(lookOf(l));dyeFor=null;changed(true)}));
+  } else
   if(tab==='hair'){
     for(const k in HAIRS){const cv=el('canvas',{width:96,height:96});const b=press(el('button',{className:'it',onclick(){S.hair=k;changed(true)}},cv,el('span',{textContent:HNAME[k]})),S.hair===k);R.push(b);
       if(P2){const s={...S,hair:k,hat:null,prop:[]};P2.begin(96,96,mul(persp(.30,1,.1,40),camera(0,1.62,1.75,.05)),REST,[0,0,0,0]);for(const [m,c,q,v] of wear(s))P2.draw(m,c,rz(-.4),1,q,v);cv.getContext('2d').drawImage(tcv,0,0)}}
   } else {
     if(cat.none)R.push(press(el('button',{className:'it',onclick(){S[tab]=null;dyeFor=null;changed(true)}},el('span',{className:'none'}),el('span',{textContent:'안 입기'})),!S[tab]));
     if(cat.none&&(tab==='hat'||tab==='eyes'))R[0].lastChild.textContent='안 쓰기';
-    for(const [i,name] of cat.items){const cv=el('canvas',{width:96,height:96});snap(cv.getContext('2d'),tab+'.'+i);R.push(press(el('button',{className:'it',id:'it-'+tab+'-'+i,onclick(){pick(tab,i)}},cv,el('span',{textContent:name})),on(tab,i)))}
+    for(const [i,name] of cat.items){const key=tab+'.'+i,cv=thumb(who+key+colorOf(key),96,96,g=>snap(g,key));R.push(press(el('button',{className:'it',id:'it-'+tab+'-'+i,onclick(){pick(tab,i)}},cv,el('span',{textContent:name})),on(tab,i)))}
   }
   const foc=document.activeElement?.id, y=$('rack').scrollTop; $('rack').replaceChildren(...R); $('rack').scrollTop=y; if(foc&&foc.startsWith('it-'))$(foc)?.focus();
   const rows=[]; if(dyeFor){const [c,i]=dyeFor.split('.'),now=colorOf(dyeFor);
     const two=MESH[dyeFor].pal.some(p=>p[0]===2&&p[1]===0&&p[2]<5);
     ['색상',two?'포인트':null].forEach((lab,n)=>lab&&rows.push(el('div',{},el('span',{textContent:lab}),...[...(n===0&&['denim','wine'].includes(item(c,i)[2])?[item(c,i)[2]]:[]),...DYE].map(k=>{const b=press(el('button',{className:'sw',title:NAMES[k],onclick(){const v=[...colorOf(dyeFor)];v[n]=k;S.c={...S.c,[dyeFor]:v};changed(false)}}),now[n]===k);b.style.background=C[k];b.setAttribute('aria-label',`${item(c,i)[1]} ${lab} ${NAMES[k]}`);return b}))));
-  } else rows.push(el('div',{},tab==='hair'?'머리색을 골라 보세요':'옷을 고르면 여기서 색을 바꿀 수 있어요'));
+  } else rows.push(el('div',{},tab==='look'?'':tab==='hair'?'머리색을 골라 보세요':'옷을 고르면 여기서 색을 바꿀 수 있어요'));
+  if(tab==='look')rows.splice(0,9,el('div',{},el('button',{className:'b go',textContent:'지금 코디 저장',onclick:saveSlot}),...(slots.length?[el('button',{className:'b',textContent:'저장 비우기',onclick(){slots=[];keep();draw()}})]:[])));
   $('dye').replaceChildren(...rows); drawSlots();
 }
+const lookOf=l=>({...base(),...(l?{outer:null,hair:S.hair,...JSON.parse(JSON.stringify(l))}:{})});
+function wearSlot(w,s){who=w;put(JSON.parse(JSON.stringify(s)));drawWho();dyeFor=firstDye();changed(true)}
+function saveSlot(){if(slots.length>=8)slots.shift();slots.push({w:who,s:JSON.parse(JSON.stringify(S))});say('코디를 저장했어요');keep();draw();$('save').scrollLeft=9999}
 function drawSlots(){
-  const keepBtn=el('button',{className:'b',textContent:'코디 저장',onclick(){if(slots.length>=8)slots.shift();slots.push({w:who,s:JSON.parse(JSON.stringify(S))});say('코디를 저장했어요');keep();drawSlots();$('save').scrollLeft=9999}});
-  $('save').replaceChildren(keepBtn,...slots.map(({w,s},n)=>{const cv=el('canvas',{width:58,height:70});snap(cv.getContext('2d'),null,s,w);const b=el('button',{className:'slot',onclick(){who=w;put(JSON.parse(JSON.stringify(s)));drawWho();dyeFor=firstDye();changed(true)}},cv);b.setAttribute('aria-label',`저장한 코디 ${n+1} 입기`);return b}),...(slots.length?[el('button',{className:'b',textContent:'비우기',onclick(){slots=[];keep();drawSlots()}})]:[]));
+  $('save').replaceChildren(el('button',{className:'b',textContent:'코디 저장',onclick:saveSlot}),...slots.map(({w,s},n)=>{const b=el('button',{className:'slot',onclick(){wearSlot(w,s)}},thumb('S'+w+JSON.stringify(s),58,70,g=>snap(g,null,s,w)));b.setAttribute('aria-label',`저장한 코디 ${n+1} 입기`);return b}),...(slots.length?[el('button',{className:'b',textContent:'비우기',onclick(){slots=[];keep();draw()}})]:[]));
 }
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 function randomLook(){
@@ -207,25 +293,72 @@ function randomLook(){
   for(const c of ['top','outer','bottom','shoes','hat'])if(s[c]&&Math.random()<.6){const k=c+'.'+s[c];s.c[k]=[rnd(DYE),colorOf(k,s)[1]]}
   put(s);dyeFor=firstDye();changed(true);
 }
-$('sets').append(el('button',{className:'b go',textContent:'랜덤',onclick:randomLook}),...LOOKS.map(([n,l],i)=>el('button',{className:'b look',textContent:n,onclick(){put({...base(),...(l?{outer:null,hair:S.hair,...JSON.parse(JSON.stringify(l))}:{})});dyeFor=firstDye();changed(true)}})));
-const drawPoses=()=>{$('poses').replaceChildren(...Object.entries(POSES).map(([k,[n]])=>press(el('button',{className:'b',id:'pose-'+k,textContent:n,onclick(){pose=k;drawPoses();$('pose-'+k).focus();keep()}}),pose===k)),...(saver?[el('button',{className:'b go',textContent:'찰칵',onclick:shoot})]:[]))};
+$('sets').append(el('button',{className:'b go',textContent:'셀카',id:'open-cam',onclick:()=>camera_(true)}),el('button',{className:'b go',textContent:'랜덤',onclick:randomLook}),...LOOKS.map(([n,l])=>el('button',{className:'b look',textContent:n,onclick(){put(lookOf(l));dyeFor=firstDye();changed(true)}})));
+const drawPoses=()=>{$('poses').replaceChildren(...Object.entries(POSES).map(([k,[n]])=>press(el('button',{className:'b',id:'pose-'+k,textContent:n,onclick(){pose=k;drawPoses();$('pose-'+k).focus();keep()}}),pose===k)))};
 const drawWho=()=>SOLO?($('who').hidden=true):$('who').replaceChildren(...Object.entries(WHO).map(([k,n])=>press(el('button',{className:'b',id:'who-'+k,textContent:n,onclick(){who=k;S=ALL[k];dyeFor=firstDye();drawWho();$('who-'+k).focus();changed(true)}}),who===k)),press(el('button',{className:'b',id:'who-duo',textContent:'둘이 같이',onclick(){duo=!duo;drawWho();$('who-duo').focus();keep()}}),duo));
-let saver=null;
-async function shoot(){
-  const k=3,c=el('canvas',{width:view.width*k,height:view.height*k}),x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(view,0,0,c.width,c.height);
-  try{const data=await new Promise(r=>c.toBlob(r,'image/png'));await saver.save({filename:'today-outfit.png',data});say('사진을 저장했어요')}catch(e){say('사진을 저장하지 못했어요')}
+
+// ---------- camera screen ----------
+let saver=null; window.claude?.use?.('downloads').then(d=>{saver=d||null}).catch(()=>{});
+let home=0;
+function camera_(on){cam.on=on;document.querySelector('.game').classList.toggle('selfie',on);$('cam').hidden=!on;bgKey='';if(on){home=spin;spin=-.10;vel=0;hop=0;drawCam();$('shutter').focus()}else{spin=home;cam.busy=false;$('open-cam').focus()} keep()}
+const MENU={face:['표정',FACE,v=>cam.face=v],shot:['구도',SHOTS,v=>{cam.shot=v;spin=v==='mirror'?-.28:-.10}],bg:['배경',BGS,v=>cam.bg=v],fil:['필터',FIL,v=>cam.fil=+v],deco:['스티커',DECO,v=>cam.deco=v]};
+function drawCam(){
+  $('cam-mode').replaceChildren(...[['one','한 장'],['four','네컷']].map(([k,n])=>press(el('button',{className:'b',textContent:n,onclick(){if(cam.busy)return;cam.mode=k;drawCam();keep()}}),cam.mode===k)));
+  $('cam-menu').replaceChildren(...Object.entries(MENU).map(([k,[n]])=>press(el('button',{textContent:n,onclick(){cam.menu=k;drawCam()}}),cam.menu===k)));
+  const [,opts,set]=MENU[cam.menu],pos=$('cam-opts').scrollLeft;
+  $('cam-opts').replaceChildren(...Object.entries(opts).map(([k,v])=>press(el('button',{className:'b',textContent:Array.isArray(v)?v[0]:v,onclick(){set(k);drawCam();keep()}}),String(cam[cam.menu])===k)));$('cam-opts').scrollLeft=pos;
+  $('guide').hidden=cam.mode!=='four';$('guide').style.top=focus()*100+'%';
 }
-window.claude?.use?.('downloads').then(d=>{if(d){saver=d;drawPoses()}}).catch(()=>{});
+$('cam-close').onclick=()=>camera_(false);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&cam.on&&!$('shot').open)camera_(false)});
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function grab(ratio){ // the live picture, backdrop to stickers, cropped to a ratio around the middle
+  const w=view.width,h=view.height,cw=Math.min(w,Math.round(h*ratio)),ch=Math.min(h,Math.round(w/ratio)),x=(w-cw)>>1,y=ratio>1?Math.min(h-ch,Math.max(0,Math.round(h*focus()-ch/2))):(h-ch)>>1;
+  const c=el('canvas',{width:cw,height:ch}),g=c.getContext('2d');for(const s of [$('bg'),view,$('fx')])g.drawImage(s,x,y,cw,ch,0,0,cw,ch);return c}
+const focus=()=>cam.deco==='ears'?.37:.45;
+const blink=()=>{if(still)return;$('flash').className='';void $('flash').offsetWidth;$('flash').className='on'};
+const today=()=>{const d=new Date();return `${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}`};
+$('shutter').onclick=async()=>{
+  if(cam.busy)return; cam.busy=true; const cut=[],was=cam.face;
+  try{
+    if(cam.mode==='one'){await new Promise(requestAnimationFrame);blink();const c=grab(view.width/view.height),k=Math.max(2,Math.ceil(1080/c.width)),o=el('canvas',{width:c.width*k,height:c.height*k}),g=o.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(c,0,0,o.width,o.height);await show(o)}
+    else{
+      const faces=Object.keys(FACE).filter(f=>f!==was).sort(()=>Math.random()-.5);
+      for(let n=0;n<4&&cam.on;n++){if(n){cam.face=faces[n-1];drawCam()} $('left').textContent=`${n+1} / 4`;for(let s=3;s&&cam.on;s--){$('count').textContent=s;await wait(700)}$('count').textContent='';if(!cam.on)break;blink();cut.push(grab(4/3));await wait(260)}
+      $('left').textContent='';$('count').textContent='';cam.face=was;if(cut.length===4){drawCam();await show(strip(cut))}
+    }
+  }catch(e){say('사진을 만들지 못했어요')} cam.busy=false;$('left').textContent=$('count').textContent='';
+};
+function strip(cut){
+  const css=getComputedStyle(document.documentElement),v=n=>css.getPropertyValue(n).trim(),k=Math.max(2,Math.round(960/cut[0].width)),W=cut[0].width*k,H=cut[0].height*k,p=60,o=el('canvas',{width:W+p*2,height:p+(H+28)*4+150}),g=o.getContext('2d');
+  g.imageSmoothingEnabled=false;g.fillStyle=v('--pink');g.fillRect(0,0,o.width,o.height);
+  cut.forEach((c,i)=>{const y=p+i*(H+28);g.fillStyle=v('--ink');g.fillRect(p-8,y-8,W+16,H+16);g.drawImage(c,p,y,W,H)});
+  const y=p+(H+28)*4+62;g.fillStyle=v('--ink');g.textBaseline='middle';g.font='700 56px Galmuri14,Galmuri11,sans-serif';g.fillText(document.querySelector('.sign').textContent,p,y);g.font='40px Galmuri11,sans-serif';g.textAlign='right';g.fillText(today(),o.width-p,y);return o}
+let shotBlob=null,shotUrl='';
+const inApp=/KAKAOTALK|Instagram|NAVER|FBAN|FBAV|Line\//i.test(navigator.userAgent);
+async function show(c){
+  shotBlob=await new Promise(r=>c.toBlob(r,'image/png'));if(shotUrl)URL.revokeObjectURL(shotUrl);
+  shotUrl=touch?c.toDataURL('image/png'):URL.createObjectURL(shotBlob); // a data URL is what phones let you long-press and save
+  $('shot-img').src=shotUrl;$('shot').classList.toggle('tall',c.height>c.width*2);
+  const file=new File([shotBlob],'today-selfie.png',{type:'image/png'});let can=false;try{can=!window.claude&&!!navigator.canShare?.({files:[file]})}catch(e){}
+  $('shot-share').hidden=!can;$('shot-share').onclick=()=>navigator.share({files:[file]}).catch(()=>{});
+  $('shot-save').hidden=window.claude?!saver:inApp;$('shot-tip').hidden=!touch;$('shot').showModal();
+}
+$('shot-save').onclick=async()=>{try{if(saver)await saver.save({filename:'today-selfie.png',data:shotBlob});else{const a=el('a',{href:URL.createObjectURL(shotBlob),download:'today-selfie.png'});document.body.append(a);a.click();a.remove()}$('shot-note').textContent='저장했어요'}catch(e){$('shot-note').textContent='저장하지 못했어요'}setTimeout(()=>$('shot-note').textContent='',2200)};
+$('shot-again').onclick=()=>$('shot').close();
+view.addEventListener('webglcontextlost',e=>e.preventDefault()); view.addEventListener('webglcontextrestored',()=>location.reload());   // phones drop the 3D context in the background
 
 // ---------- remember, in this browser only ----------
 const KEY=SOLO?'closet-'+SOLO:'closet-v1';
-const state=()=>({ALL,who,duo,slots,pose,tab});
+const state=()=>({ALL,who,duo,slots,pose,tab,cam:{mode:cam.mode,face:cam.face,shot:cam.shot,bg:cam.bg,fil:cam.fil,deco:cam.deco}});
 function keep(){try{localStorage.setItem(KEY,JSON.stringify(state()))}catch(e){} try{window.claude?.hot?.snapshot?.(state)}catch(e){}}
 function start(d){
   let q=d&&(d.ALL||d.S)?d:null; if(!q)try{q=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   const ok=s=>s&&item('top',s.top)&&item('bottom',s.bottom)&&item('shoes',s.shoes);
   try{if(q){const from=q.ALL||{a:q.S}; for(const k in WHO)if(ok(from[k]))ALL[k]={...base(k),...from[k]}; // q.S: saves from before there were two wearers
-    who=SOLO||(WHO[q.who]?q.who:q.ALL?'b':'a');duo=!SOLO&&!!q.duo;slots=(q.slots||[]).map(x=>x.s?x:{w:'a',s:x}).filter(x=>ok(x.s));pose=POSES[q.pose]?q.pose:'idle';tab=CAT.some(c=>c.id===q.tab)?q.tab:'top'}}catch(e){}
+    who=SOLO||(WHO[q.who]?q.who:q.ALL?'b':'a');duo=!SOLO&&!!q.duo;slots=(q.slots||[]).map(x=>x.s?x:{w:'a',s:x}).filter(x=>ok(x.s));pose=POSES[q.pose]?q.pose:'idle';tab=CAT.some(c=>c.id===q.tab)?q.tab:'top';
+    const k=q.cam||{};if(k.face in FACE)cam.face=k.face;if(SHOTS[k.shot])cam.shot=k.shot;if(BGS[k.bg])cam.bg=k.bg;if(FIL[k.fil])cam.fil=k.fil;if(DECO[k.deco])cam.deco=k.deco;if(k.mode==='four')cam.mode='four'}}catch(e){}
+  if(tab==='look'&&!compact.matches)tab='top';
   S=ALL[who];drawWho();
   dyeFor=firstDye();drawPoses();draw();
 }
