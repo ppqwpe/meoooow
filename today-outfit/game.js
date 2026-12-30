@@ -40,10 +40,10 @@ const ALL_LOOKS = [
  ['집콕',{top:'octo',outer:'cardi',bottom:'pajama',shoes:'bunny',prop:['clip'],c:{'top.octo':['purple','white'],'bottom.pajama':['pink','white'],'outer.cardi':['beige','white']}}]];
 // each character also has a page of their own (glasses/, puffer/) with their own closet, looks and room
 const SOLO = document.documentElement.dataset.who || null;
-const CLOSET = {
+const CLOSETS = {
  a:{top:'tee stripe hoodie check knit jersey hawaii sweat',outer:'varsity cardi coat rain',bottom:'jeans shorts cargo slacks track pajama',shoes:'sneakers boots slides loafers bunny',hat:'beanie cap bucket frog party crown',eyes:'horn sun heart',prop:'scarf tie cross pack coffee balloon',looks:'기본 출근 캠퍼스 휴가 겨울 잠옷 파티'},
  b:{top:'tee ramen toast octo owl yam monhood nordic hoodie stripe',outer:'puffer longpuff fleece varsity',bottom:'baggy wide jogger cargo track',shoes:'chunky hitop sneakers boots slides',hat:'beanie trapper cap bucket',eyes:'wire sun heart',prop:'phones scarf cross pack coffee balloon',looks:'기본 스트릿 한파 몬스터 니트 뽀글이'},
- c:{top:'tee kitty snowman heart ribbon stripe hoodie octo toast',outer:'puffer longpuff fleece cardi coat',bottom:'wide tennis mini frill pleats denimskirt overall jogger pajama',shoes:'sneakers mary ugg chunky bunny',hat:'wrap catb beret muffs cap frog beanie',eyes:'heart sun wire',prop:'knitscarf digi clip bagh socks coffee balloon',looks:'기본 첫눈 동네_산책 데이트 테니스 청_미니 멜빵 눈사람 집콕'}}[SOLO];
+ c:{top:'tee kitty snowman heart ribbon stripe hoodie octo toast',outer:'puffer longpuff fleece cardi coat',bottom:'wide tennis mini frill pleats denimskirt overall jogger pajama',shoes:'sneakers mary ugg chunky bunny',hat:'wrap catb beret muffs cap frog beanie',eyes:'heart sun wire',prop:'knitscarf digi clip bagh socks coffee balloon',looks:'기본 첫눈 동네_산책 데이트 테니스 청_미니 멜빵 눈사람 집콕'}}, CLOSET = CLOSETS[SOLO];
 if (CLOSET) for (const c of CAT) if (c.items) { const w=CLOSET[c.id].split(' '); c.items=w.map(i=>c.items.find(k=>k[0]===i)); }
 const item = (c,i) => CAT.find(k=>k.id===c).items.find(k=>k[0]===i);
 const $ = i => document.getElementById(i);
@@ -147,6 +147,8 @@ function wear(s,o=who,face=''){
   if(s.outer)add('outer.'+s.outer);if(s.hat)add('hat.'+s.hat);if(s.eyes)add('eyes.'+s.eyes);for(const p of s.prop)add('prop.'+p,s.outer&&['cross','pack','knitscarf','digi','bagh'].includes(p)?(BULK[s.outer]>10?1.24:1.13):1);
   return L;
 }
+// the town game (town/) borrows everything above: catalogue, renderer, skeleton, outfits
+if(window.TOWN){window.TOWN({C,CAT,HAIRS,ALL_LOOKS,CLOSETS,HOME,BUILD,WHO,mul,I4,mv,grow,rx,rz,Painter,POSES,skeleton,wear,base})}else{
 const view=$('view'), P1=Painter(view), tcv=document.createElement('canvas'), P2=Painter(tcv);
 if(!P1){$('msg').textContent='이 브라우저에서는 3D 화면(WebGL)을 열 수 없어요';$('msg').className='on'}
 
@@ -309,7 +311,7 @@ function randomLook(){
   for(const c of ['top','outer','bottom','shoes','hat'])if(s[c]&&Math.random()<.6){const k=c+'.'+s[c];s.c[k]=[rnd(DYE),colorOf(k,s)[1]]}
   put(s);dyeFor=firstDye();changed(true);
 }
-$('sets').append(el('button',{className:'b go',textContent:'셀카',id:'open-cam',onclick:()=>camera_(true)}),el('button',{className:'b go',textContent:'랜덤',onclick:randomLook}),...LOOKS.map(([n,l])=>el('button',{className:'b look',textContent:n,onclick(){put(lookOf(l));dyeFor=firstDye();changed(true)}})));
+$('sets').append(...(window.claude?[]:[el('button',{className:'b go',textContent:'동네',onclick(){keep();location.href=(SOLO?'../':'')+'town/'}})]),el('button',{className:'b go',textContent:'셀카',id:'open-cam',onclick:()=>camera_(true)}),el('button',{className:'b go',textContent:'랜덤',onclick:randomLook}),...LOOKS.map(([n,l])=>el('button',{className:'b look',textContent:n,onclick(){put(lookOf(l));dyeFor=firstDye();changed(true)}})));
 const drawPoses=()=>{$('poses').replaceChildren(...Object.entries(POSES).map(([k,[n]])=>press(el('button',{className:'b',id:'pose-'+k,textContent:n,onclick(){pose=k;drawPoses();$('pose-'+k).focus();keep()}}),pose===k)))};
 const drawWho=()=>SOLO?($('who').hidden=true):$('who').replaceChildren(...Object.entries(WHO).map(([k,n])=>press(el('button',{className:'b',id:'who-'+k,textContent:n,onclick(){who=k;S=ALL[k];dyeFor=firstDye();drawWho();$('who-'+k).focus();changed(true)}}),who===k)),press(el('button',{className:'b',id:'who-duo',textContent:'다 같이',onclick(){duo=!duo;drawWho();$('who-duo').focus();keep()}}),duo));
 
@@ -379,4 +381,5 @@ function start(d){
   dyeFor=firstDye();drawPoses();draw();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
 }

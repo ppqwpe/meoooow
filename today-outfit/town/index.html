@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>오늘 뭐 하지? 동네 생활</title>
+<meta name="claude:search" content="PS1풍 도트 로우폴리 쿼터뷰 동네 생활 게임. 내방역과 양재역 동네를 걸어 다니며 먹고, 자고, 일하고, 친구와 이야기한다. 욕구 게이지와 자유의지가 있는 심즈 스타일. Isometric PS1 low-poly life sim of two Seoul neighbourhoods.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8fc7e8">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<style>
+:root{color-scheme:light;--ink:#4a2a1c;--butter:#ffd978;--cream:#fff6df;--pink:#ff9fb6;--cherry:#d8323f;--leaf:#5fae62;--line:3px solid var(--ink)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{margin:0;background:#26304f;color:var(--ink);font:16px/1.35 Galmuri11,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #2456c4;outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.town{position:fixed;inset:0}
+#view{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;cursor:pointer}
+.hud{position:absolute;display:flex;gap:6px;pointer-events:none}.hud>*{pointer-events:auto}
+.sign{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));margin:0;background:var(--cherry);color:#fff;border:var(--line);padding:5px 12px 6px;font:700 20px/1.1 Galmuri14,Galmuri11,sans-serif;pointer-events:none}
+.b{background:var(--cream);border:var(--line);min-height:44px;min-width:44px;padding:5px 11px;box-shadow:0 3px 0 var(--ink);white-space:nowrap}
+.b:active{transform:translateY(3px);box-shadow:none}.b[aria-pressed=true]{background:var(--butter)}.b.go{background:var(--cherry);color:#fff}
+.card{background:var(--cream);border:var(--line);box-shadow:0 3px 0 var(--ink);padding:6px 10px}
+#place{left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 46px);flex-direction:column;align-items:flex-start}
+#place .card{font-size:14px;padding:3px 9px}
+#top{right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));flex-wrap:wrap;justify-content:flex-end;align-items:stretch;max-width:62vw}
+#clock{display:grid;align-content:center;text-align:right;font-variant-numeric:tabular-nums;line-height:1.2}#clock b{font-size:18px}
+#queue{left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));flex-direction:column;align-items:center;max-width:44vw}
+.job{background:var(--butter);border:var(--line);padding:3px 10px;min-height:34px;font-size:14px;position:relative;overflow:hidden;max-width:100%;text-overflow:ellipsis;white-space:nowrap}
+.job+.job{background:var(--cream);opacity:.9}.job i{position:absolute;left:0;bottom:0;height:4px;background:var(--cherry)}
+#needs{left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));flex-direction:column;gap:3px;width:176px}
+#needs .card{display:grid;gap:4px;padding:8px 10px}
+.need{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:6px;font-size:14px}
+.bar{height:12px;border:2px solid var(--ink);background:#e9d9b4}.bar i{display:block;height:100%;background:var(--leaf)}.bar.mid i{background:#efb93a}.bar.low i{background:var(--cherry)}
+#mood{font-size:14px;text-align:center}
+#tools{right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));flex-wrap:wrap;justify-content:flex-end;max-width:min(330px,60vw)}
+#tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;transform-origin:0 0;white-space:nowrap;font-size:13px;line-height:1.2;padding:2px 7px;border:2px solid var(--ink);background:var(--cream);pointer-events:auto;min-height:0;box-shadow:0 2px 0 var(--ink);will-change:transform}
+.tag.say{background:#fff;border-radius:10px;pointer-events:none;box-shadow:none;font-size:14px}.tag.name{background:var(--butter);pointer-events:none;box-shadow:none;font-size:12px;padding:1px 5px}
+.tag.shut{opacity:.55}
+#menu{position:absolute;z-index:5;display:grid;gap:5px;min-width:190px;max-width:min(300px,92vw);background:var(--cream);border:var(--line);box-shadow:0 5px 0 var(--ink);padding:8px}
+#menu h2{margin:0 0 2px;font:700 16px/1.2 Galmuri14,Galmuri11,sans-serif}#menu p{margin:0;font-size:13px}
+#menu .b{text-align:left;white-space:normal;min-height:40px}#menu .b[disabled]{opacity:.5;cursor:default}#menu small{display:block;font-size:12px;opacity:.8}
+#msg{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:6px 12px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:92vw;text-align:center}#msg.on{opacity:1}
+#ride{position:absolute;inset:0;z-index:9;background:#1b2238;color:#fff;display:grid;place-content:center;gap:10px;text-align:center;padding:20px}
+#ride b{font:700 26px/1.2 Galmuri14,Galmuri11,sans-serif}#ride .line{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center}
+#ride .st{border:3px solid #fff;padding:3px 10px;border-radius:99px}
+@media(max-width:640px){.sign{font-size:16px;padding:4px 9px}#place{top:calc(max(10px,env(safe-area-inset-top)) + 38px)}#queue{top:calc(max(10px,env(safe-area-inset-top)) + 96px);max-width:80vw}
+#needs{width:148px}.need{grid-template-columns:44px 1fr;font-size:13px}.bar{height:10px}#tools .b{padding:4px 8px}#msg{bottom:190px}.b{padding:4px 9px}#clock b{font-size:16px}}
+@media(max-height:440px){#needs .card{padding:4px 8px;gap:2px}.bar{height:8px}#mood{display:none}}
+</style></head>
+<body>
+<main class="town">
+<canvas id="view" tabindex="0" aria-label="동네 지도. 땅을 누르면 걸어가고, 가게나 사람을 누르면 할 일을 고릅니다"></canvas>
+<div id="tags"></div>
+<h1 class="sign">오늘 뭐 하지?</h1>
+<div class="hud" id="place"></div>
+<div class="hud" id="top"></div>
+<div class="hud" id="queue" aria-label="할 일 목록"></div>
+<div class="hud" id="needs"></div>
+<div class="hud" id="tools"></div>
+<div id="menu" role="dialog" aria-label="할 일 고르기" hidden></div>
+<div id="msg" role="status"></div>
+<div id="ride" hidden></div>
+</main>
+<script src="../data.js?v=8"></script>
+<script src="town.js?v=1"></script>
+<script src="../game.js?v=8"></script>
+</body></html>
