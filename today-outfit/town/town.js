@@ -11,6 +11,9 @@ const hash = (x,y,z=0) => { const s=sin(x*127.1+y*311.7+z*74.7)*43758.5453; retu
 const won = n => n.toLocaleString('ko-KR')+'원';
 let sayT=0; const toast = s => { $('msg').textContent=s; $('msg').className='on'; clearTimeout(sayT); sayT=setTimeout(()=>$('msg').className='',2600); };
 
+const OW=144, OH=112, MPT=2.5;   // a real-map neighbourhood: 144 x 112 tiles of 2.5 m
+const pnpoly=(r,x,y)=>{let c=false;for(let k=0,n=r.length;k<n;k+=2){const xa=r[k],ya=r[k+1],xb=r[(k+2)%n],yb=r[(k+3)%n];if((ya>y)!==(yb>y)&&x<xa+(y-ya)/(yb-ya)*(xb-xa))c=!c}return c};
+{const q=new URLSearchParams(location.search).get('probe');if(q){probe(q);return}}
 const view=$('view'), P=Painter(view);
 if(!P){ $('msg').textContent='이 브라우저에서는 3D 화면(WebGL)을 열 수 없어요'; $('msg').className='on'; return; }
 const gl=P.gl, CHAR=gl.getParameter(gl.CURRENT_PROGRAM);
@@ -32,16 +35,18 @@ float d=d2(gl_FragCoord.xy*.5)*.25+d2(gl_FragCoord.xy);c=floor(c*31.+d*.9+.05)/3
 })();
 
 // ---------- texture atlas, painted here pixel by pixel ----------
-const AW=512, AH=1024, PX=new Uint8Array(AW*AH*4), TILE={};
+const AW=512, AH=2048, PX=new Uint8Array(AW*AH*4), TILE={};
 const hex = h => [1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const sh = (c,k) => c.map(v=>clamp(Math.round(v*k),0,255));
 const mixc = (a,b,t) => a.map((v,i)=>Math.round(v+(b[i]-v)*t));
-let ax=0, ay=0, rowH=0, dirty=true;
+let ax=0, ay=0, rowH=0, dirty=true, osmSign=false, ox=0, oy=AH/2, orow=0;
 function paint(name,w,h,fn){
-  if(ax+w>AW){ax=0;ay+=rowH;rowH=0}
-  const r=[ax,ay,ax+w,ay+h]; ax+=w; rowH=Math.max(rowH,h); TILE[name]=r; dirty=true;
+  let r;
+  if(name[0]==='O'){if(ox+w>AW){ox=0;oy+=orow;orow=0}r=[ox,oy,ox+w,oy+h];ox+=w;orow=Math.max(orow,h)}
+  else{if(ax+w>AW){ax=0;ay+=rowH;rowH=0}r=[ax,ay,ax+w,ay+h];ax+=w;rowH=Math.max(rowH,h)}
+  TILE[name]=r; dirty=true;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const c=fn(x,y),q=((r[1]+y)*AW+r[0]+x)*4;PX[q]=c[0];PX[q+1]=c[1];PX[q+2]=c[2];PX[q+3]=c[3]??255}
-  if(ay+rowH>AH)console.warn('atlas full');
+  if(ay+rowH>AH/2||oy+orow>AH)console.warn('atlas full');
   return r;
 }
 const sol = (h,a=255) => TILE['s'+h+a] || paint('s'+h+a,8,8,(x,y)=>[...sh(hex(h),.97+.06*hash(x,y,a)),a]);
@@ -102,7 +107,7 @@ const T = n => TILE[n];
 // signboards: Korean text drawn with the page font, then hardened to two colours
 const scv=document.createElement('canvas'), sg=scv.getContext('2d',{willReadFrequently:true});
 function sign(text,bg='#d8323f',fg='#ffffff',vert=false){
-  const id='S'+text+bg+fg+vert; if(TILE[id])return TILE[id];
+  const id=(osmSign?'O':'S')+text+bg+fg+vert; if(TILE[id])return TILE[id];
   const F='12px Galmuri11,"Apple SD Gothic Neo","Malgun Gothic",sans-serif', ch=[...text]; sg.font=F;
   const w=vert?16:Math.ceil(sg.measureText(text).width)+8, h=vert?ch.length*13+5:16;
   scv.width=w; scv.height=h; sg.font=F; sg.fillStyle='#000'; sg.fillRect(0,0,w,h); sg.fillStyle='#fff'; sg.textBaseline='middle';
@@ -160,16 +165,20 @@ const TALK=A('말 걸기',16,{s:30,f:8},{pose:'talk',face:'happy'});
 const LINES=['오늘 뭐 했어?','밥 먹었어?','그 옷 어디서 샀어?','날씨 좋다','주말에 뭐 해?','ㅋㅋㅋㅋ','진짜?','나도 나도','떡볶이 먹으러 갈래?','요즘 뭐 봐?'];
 
 // ---------- districts ----------
-const W=60, H=48;
+let W=60, H=48;
 function district(def){
+  W=def.W||60; H=def.H||48;
   const g=new Array(W*H).fill('p'), blk=new Uint8Array(W*H), G=Batch(), Pp=Batch(), blds=[], objs=[], lamps=[], lights=[], lanes=[], zone=[];
   const fill=(x0,y0,x1,y1,c)=>{for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++)if(i>=0&&j>=0&&i<W&&j<H)g[j*W+i]=c};
   const block=(x0,y0,x1=x0,y1=y0)=>{for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++)if(i>=0&&j>=0&&i<W&&j<H)blk[j*W+i]=1};
-  const [ej,en]=def.ew, [ni,nn]=def.ns;
-  fill(0,ej,W-1,ej+en-1,'r'); fill(ni,0,ni+nn-1,H-1,'r');
-  fill(ni-4,ej,ni-2,ej+en-1,'x'); fill(ni+nn+1,ej,ni+nn+3,ej+en-1,'x'); fill(ni,ej-4,ni+nn-1,ej-2,'y'); fill(ni,ej+en+1,ni+nn-1,ej+en+3,'y');
-  for(let k=0;k<en/2;k++)lanes.push({ax:0,c:ej+1+2*k,dir:k<en/4?1:-1,stop:k<en/4?ni-5.3:ni+nn+5.3});
-  for(let k=0;k<nn/2;k++)lanes.push({ax:1,c:ni+1+2*k,dir:k<nn/4?-1:1,stop:k<nn/4?ej+en+5.3:ej-5.3});
+  const [ej,en]=def.ew||[0,0], [ni,nn]=def.ns||[0,0];
+  const lane=(pts,o={})=>{const len=[0];for(let i=1;i<pts.length;i++)len.push(len[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));if(len[len.length-1]>8)lanes.push({pts,len,total:len[len.length-1],...o})};
+  if(def.ew){
+    fill(0,ej,W-1,ej+en-1,'r'); fill(ni,0,ni+nn-1,H-1,'r');
+    fill(ni-4,ej,ni-2,ej+en-1,'x'); fill(ni+nn+1,ej,ni+nn+3,ej+en-1,'x'); fill(ni,ej-4,ni+nn-1,ej-2,'y'); fill(ni,ej+en+1,ni+nn-1,ej+en+3,'y');
+    for(let k=0;k<en/2;k++){const c=ej+1+2*k;if(k<en/4)lane([[-6,c],[W+6,c]],{ax:0,stop:ni-5.3+6});else lane([[W+6,c],[-6,c]],{ax:0,stop:W+6-(ni+nn+5.3)})}
+    for(let k=0;k<nn/2;k++){const c=ni+1+2*k;if(k<nn/4)lane([[c,H+6],[c,-6]],{ax:1,stop:H+6-(ej+en+5.3)});else lane([[c,-6],[c,H+6]],{ax:1,stop:ej-5.3+6})}
+  }
 
   const obj=(name,x,y,z,spot,acts,o={})=>{const q={name,x,y,z,spot,acts,...o};objs.push(q);return q};
   // a building: one quad per metre of wall and per floor, shop front below, sign over the door
@@ -230,13 +239,31 @@ function district(def){
   const pole=(x,y)=>{Pp.box(x+.42,y+.42,0,x+.58,y+.58,4.4,sol('#8d8a80'));Pp.box(x+.1,y+.46,3.9,x+.9,y+.54,4,sol('#8d8a80'));Pp.box(x+.3,y+.4,3.2,x+.7,y+.6,3.7,sol('#a7abb3'))};
   const wire=(x0,y0,x1,y1)=>{for(const z of [3.95,3.6])Pp.quad([[x0+.5,y0+.5,z],[x1+.5,y1+.5,z-.0],[x1+.5,y1+.5,z+.03],[x0+.5,y0+.5,z+.03]],sol('#2a2f40'),1)};
   const bed_=(x0,y0,x1,y1,t='flower')=>{fill(x0,y0,x1,y1,'g');for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++)zone.push([i,j,t])};
-  const C={g,blk,fill,block,bld,tree,lamp,bench,cart,subway,signal,pole,wire,obj,Pp,bed_,ej,en,ni,nn,zone};
+  // a building with any footprint, used for real map data: walls only where a tile meets the outside
+  function mass(tiles,o){
+    const B=Batch(),S=new Set(tiles.map(([i,j])=>j*W+i)),HH=o.fl*FH,st=o.st||'beige';let x0=1e9,y0=1e9,x1=-1,y1=-1;
+    const ED=[['s',0,-1,(i,j)=>[[i,j],[i+1,j]]],['e',1,0,(i,j)=>[[i+1,j],[i+1,j+1]]],['n',0,1,(i,j)=>[[i+1,j+1],[i,j+1]]],['w',-1,0,(i,j)=>[[i,j+1],[i,j]]]];
+    const has=(i,j)=>i>=0&&i<W&&S.has(j*W+i);
+    for(const [i,j] of tiles){blk[j*W+i]=1;x0=Math.min(x0,i);y0=Math.min(y0,j);x1=Math.max(x1,i+1);y1=Math.max(y1,j+1);
+      for(const [sd,di,dj,pq] of ED){if(has(i+di,j+dj))continue;const [p,q]=pq(i,j),door=o.door&&o.door[0]===i&&o.door[1]===j&&o.door[2]===sd;
+        for(let f=0;f<o.fl;f++){const r=hash(i*3+f,j*5+f,sd.charCodeAt(0)+o.seed);let t;
+          if(f===0&&o.shop)t=T('shop_'+o.shop+(door?'_d':'_w'));else if(f===0&&door)t=T('shop_brown_d');else if(st==='glass')t=T(r<.45?'w_glass_l':'w_glass_w');else t=T('w_'+st+((i+j)%2?'_p':r<.5?'_l':'_w'));
+          B.quad([[p[0],p[1],f*FH],[q[0],q[1],f*FH],[q[0],q[1],f*FH+FH],[p[0],p[1],f*FH+FH]],t,LUM[sd])}}}
+    const rt=T(o.roof==='G'?'roofG':o.roof==='D'?'roofD':'roofC'),rows={};for(const [i,j] of tiles)(rows[j]??=[]).push(i);
+    for(const j in rows){const r=rows[j].sort((a,b)=>a-b);let a=r[0],p=a;for(let k=1;k<=r.length;k++){if(r[k]!==p+1){B.quad([[a,+j,HH],[p+1,+j,HH],[p+1,+j+1,HH],[a,+j+1,HH]],rt,1);a=r[k]}p=r[k]}}
+    if(o.sign&&o.door){const [i,j,sd]=o.door,V={s:[[1,0],[0,-1],[i+.5,j]],e:[[0,1],[1,0],[i+1,j+.5]],n:[[-1,0],[0,1],[i+.5,j+1]],w:[[0,-1],[-1,0],[i,j+.5]]}[sd],[rtv,nv,c0]=V;
+      let run=0;const edge=k=>has(i+rtv[0]*k,j+rtv[1]*k)&&!has(i+rtv[0]*k+nv[0],j+rtv[1]*k+nv[1]);while(run<4&&edge(run+1)&&edge(-run-1))run++;
+      const t=sign(...o.sign),sw=Math.min(run*2+.8,(t[2]-t[0])/16*.8),z0=o.fl>1?1.52:1.5,c=[c0[0]+nv[0]*.1,c0[1]+nv[1]*.1];
+      if(sw>1.5)B.quad([[c[0]-rtv[0]*sw/2,c[1]-rtv[1]*sw/2,z0],[c[0]+rtv[0]*sw/2,c[1]+rtv[1]*sw/2,z0],[c[0]+rtv[0]*sw/2,c[1]+rtv[1]*sw/2,z0+.8],[c[0]-rtv[0]*sw/2,c[1]-rtv[1]*sw/2,z0+.8]],t,1)}
+    blds.push({b:B.done(),x0,y0,x1,y1,h:HH});
+  }
+  const C={g,blk,fill,block,bld,mass,lane,tree,lamp,bench,cart,subway,signal,pole,wire,obj,Pp,bed_,ej,en,ni,nn,zone};
   const info=def.make(C)||{};
 
   // corners of the crossing: signals and lamps
-  for(const [x,y] of [[ni-1,ej-1],[ni+nn,ej-1],[ni-1,ej+en],[ni+nn,ej+en]])signal(x,y);
+  if(def.ew){for(const [x,y] of [[ni-1,ej-1],[ni+nn,ej-1],[ni-1,ej+en],[ni+nn,ej+en]])signal(x,y);
   for(let i=3;i<W;i+=9){if(Math.abs(i-ni-nn/2)>7){if(g[(ej-1)*W+i]==='p'&&!blk[(ej-1)*W+i])lamp(i,ej-1,0,1);if(g[(ej+en)*W+i]==='p'&&!blk[(ej+en)*W+i])lamp(i,ej+en,0,-1)}}
-  for(let j=4;j<H;j+=9){if(Math.abs(j-ej-en/2)>7){if(g[j*W+ni-1]==='p'&&!blk[j*W+ni-1])lamp(ni-1,j,1,0);if(g[j*W+ni+nn]==='p'&&!blk[j*W+ni+nn])lamp(ni+nn,j,-1,0)}}
+  for(let j=4;j<H;j+=9){if(Math.abs(j-ej-en/2)>7){if(g[j*W+ni-1]==='p'&&!blk[j*W+ni-1])lamp(ni-1,j,1,0);if(g[j*W+ni+nn]==='p'&&!blk[j*W+ni+nn])lamp(ni+nn,j,-1,0)}}}
 
   // ground
   const GT={p:'pave',z:'plaza',r:'asph',x:'cross',y:'cross',w:'water',d:'dirt',k:'deck',a:'alley',h:'floor',b:'track',t:'tile'};
@@ -245,17 +272,154 @@ function district(def){
     G.quad([[i,j,z],[i+1,j,z],[i+1,j+1,z],[i,j+1,z]],t,c==='r'||c==='x'||c==='y'?.96:1,c==='y'?1:0);
     if(c==='w')for(const [di,dj,p] of [[0,-1,[[i,j],[i+1,j]]],[1,0,[[i+1,j],[i+1,j+1]]],[0,1,[[i+1,j+1],[i,j+1]]],[-1,0,[[i,j+1],[i,j]]]]){const q=i+di<0||i+di>=W?null:g[(j+dj)*W+i+di];if(q&&q!=='w')G.quad([[...p[0],-.3],[...p[1],-.3],[...p[1],0],[...p[0],0]],T('cliff'),.8)}}
   // lane paint
-  const yl=sol('#f0c850'), wl=sol('#f1efe6'), seg=(x0,y0,x1,y1,t)=>G.quad([[x0,y0,.012],[x1,y0,.012],[x1,y1,.012],[x0,y1,.012]],t,1);
+  if(def.ew){const yl=sol('#f0c850'), wl=sol('#f1efe6'), seg=(x0,y0,x1,y1,t)=>G.quad([[x0,y0,.012],[x1,y0,.012],[x1,y1,.012],[x0,y1,.012]],t,1);
   const gapx=[ni-5.5,ni+nn+5.5], gapy=[ej-5.5,ej+en+5.5];
   for(const [a,b] of [[0,gapx[0]],[gapx[1],W]]){seg(a,ej+en/2-.12,b,ej+en/2+.12,yl);for(let k=2;k<en;k+=2)if(k!==en/2)for(let x=a+.5;x<b-1;x+=3)seg(x,ej+k-.06,x+1.5,ej+k+.06,wl)}
   for(const [a,b] of [[0,gapy[0]],[gapy[1],H]]){seg(ni+nn/2-.12,a,ni+nn/2+.12,b,yl);for(let k=2;k<nn;k+=2)if(k!==nn/2)for(let y=a+.5;y<b-1;y+=3)seg(ni+k-.06,y,ni+k+.06,y+1.5,wl)}
-  seg(ni-5.4,ej,ni-5.1,ej+en/2,wl);seg(ni+nn+5.1,ej+en/2,ni+nn+5.4,ej+en,wl);seg(ni,ej+en+5.1,ni+nn/2,ej+en+5.4,wl);seg(ni+nn/2,ej-5.4,ni+nn,ej-5.1,wl);
+  seg(ni-5.4,ej,ni-5.1,ej+en/2,wl);seg(ni+nn+5.1,ej+en/2,ni+nn+5.4,ej+en,wl);seg(ni,ej+en+5.1,ni+nn/2,ej+en+5.4,wl);seg(ni+nn/2,ej-5.4,ni+nn,ej-5.1,wl);}
   // the slab the diorama sits on
   for(const [p,q,l] of [[[0,0],[W,0],.8],[[W,0],[W,H],.66],[[W,H],[0,H],.5],[[0,H],[0,0],.6]])G.quad([[...p,-2.2],[...q,-2.2],[...q,0],[...p,0]],sol('#8d7a5f'),l);
 
   const walk=new Uint8Array(W*H), cost=new Float32Array(W*H);
   for(let n=0;n<W*H;n++){const c=g[n];walk[n]=!blk[n]&&c!=='r'&&c!=='w'?1:0;cost[n]=c==='g'?1.5:c==='x'||c==='y'?1.15:1}
-  return {...def,...info,g,walk,cost,G:G.done(),Pp:Pp.done(),blds,objs,lamps,lights,lanes,ej,en,ni,nn,npcs:[],cars:[]};
+  return {...def,...info,g,walk,cost,G:G.done(),Pp:Pp.done(),blds,objs,lamps,lights,lanes,ej,en,ni,nn,npcs:[],cars:[],W,H,free:!def.ew};
+}
+
+// ---------- real neighbourhoods: OpenStreetMap around any point in Seoul, fetched when you go there ----------
+// one tile is 2.5 m. Everything is first boiled down to a small plain form (tile coordinates), then rastered.
+const CAT_NAME={cafe:'카페',meal:'식당',fast:'분식',conv:'편의점',bakery:'빵집',bar:'술집',karaoke:'노래방',flower:'꽃집',ice:'아이스크림',arcade:'오락실',gym:'헬스장',shop:'가게',book:'서점',cinema:'영화관'};
+function poiCat(t){
+  const a=t.amenity,s=t.shop,l=t.leisure;
+  if(a==='bench')return 'bench'; if(a==='cafe')return 'cafe'; if(a==='restaurant'||a==='food_court')return 'meal'; if(a==='fast_food')return 'fast'; if(a==='bar'||a==='pub')return 'bar';
+  if(a==='karaoke_box')return 'karaoke'; if(a==='ice_cream')return 'ice'; if(a==='cinema')return 'cinema'; if(a==='library')return 'book';
+  if(s==='convenience'||s==='supermarket')return 'conv'; if(s==='bakery')return 'bakery'; if(s==='florist')return 'flower'; if(s==='books')return 'book';
+  if(['clothes','shoes','cosmetics','gift','stationery','department_store','mall','variety_store','toys','jewelry'].includes(s))return 'shop';
+  if(l==='amusement_arcade')return 'arcade'; if(l==='fitness_centre')return 'gym'; return null;
+}
+function compact(js,bb){
+  const X=lon=>+((lon-bb.w)/(bb.e-bb.w)*OW).toFixed(1),Y=lat=>+((lat-bb.s)/(bb.n-bb.s)*OH).toFixed(1),c={b:[],r:[],a:[],l:[],p:[],c:[],t:[],e:[]};
+  const flat=geo=>{const o=[];for(const q of geo)o.push(X(q.lon),Y(q.lat));return o};
+  const RW={motorway:22,trunk:22,primary:20,secondary:15,tertiary:11,motorway_link:8,trunk_link:8,primary_link:8,secondary_link:7,tertiary_link:7,residential:6,unclassified:6,living_street:5,service:4,pedestrian:5,footway:2.5,path:2.5,steps:2.5,cycleway:2.5};
+  const kind=t=>{const b=t.building;return b==='apartments'||b==='dormitory'?'apt':b==='office'||b==='commercial'?'office':b==='house'||b==='detached'||b==='terrace'?'house':''};
+  const centre=f=>{let x=0,y=0;for(let k=0;k<f.length;k+=2){x+=f[k];y+=f[k+1]}return [+(x/(f.length/2)).toFixed(1),+(y/(f.length/2)).toFixed(1)]};
+  for(const e of js.elements){const t=e.tags||{},nm=(t['name:ko']||t.name||'').slice(0,24);
+    if(e.type==='node'){const x=X(e.lon),y=Y(e.lat);if(t.highway==='crossing')c.c.push([x,y]);else if(t.natural==='tree')c.t.push([x,y]);else if(t.railway==='subway_entrance')c.e.push([x,y,t.ref||'']);else{const k=poiCat(t);if(k)c.p.push([x,y,k,nm])}continue}
+    if(e.type==='relation'){for(const m of e.members||[])if(m.role!=='inner'&&m.geometry&&m.geometry.length>3){const g=m.geometry,a=g[0],z=g[g.length-1];if(t.building&&a.lat===z.lat&&a.lon===z.lon)c.b.push([+t['building:levels']||0,kind(t),flat(g)])}continue}
+    if(!e.geometry||e.geometry.length<2)continue; const f=flat(e.geometry);
+    if(t.building){c.b.push([+t['building:levels']||0,kind(t),f]);const k=poiCat(t);if(k)c.p.push([...centre(f),k,nm])}
+    else if(t.highway){let m=RW[t.highway];if(!m)continue;if(+t.lanes>0&&m>=10)m=Math.max(m,+t.lanes*3.3);c.r.push([t.highway,+(m/MPT).toFixed(1),t.oneway==='yes'?1:0,nm,f])}
+    else if(t.waterway)c.l.push([t.waterway==='river'?16:t.waterway==='canal'?5:3,f]);
+    else if(t.natural==='water')c.a.push(['w',f]); else if(t.leisure==='pitch')c.a.push(['b',f]); else if(t.leisure==='playground')c.a.push(['d',f]); else if(t.leisure||t.landuse||t.natural)c.a.push(['g',f]);
+  }
+  // the Han itself: its banks are huge relations, so take the centre line baked into seoul.js and give it its width
+  for(const r of window.SEOUL.river){const f=[];let near=false;for(let k=0;k<r.length;k+=2){const x=X(r[k]),y=Y(r[k+1]);f.push(x,y);if(x>-260&&x<OW+260&&y>-260&&y<OH+260)near=true}if(near)c.l.unshift([360,f])}
+  return c;
+}
+async function osmFetch(lat,lon){
+  const dLat=OH*MPT/2/111000,dLon=OW*MPT/2/(111320*cos(lat*PI/180)),bb={s:lat-dLat,n:lat+dLat,w:lon-dLon,e:lon+dLon},b=`(${bb.s.toFixed(5)},${bb.w.toFixed(5)},${bb.n.toFixed(5)},${bb.e.toFixed(5)})`;
+  const q=`[out:json][timeout:25];(way["building"]${b};relation["building"]${b};way["highway"]${b};way["leisure"~"^(park|garden|playground|pitch)$"]${b};way["landuse"~"^(grass|forest|recreation_ground|village_green)$"]${b};way["natural"~"^(water|wood|scrub)$"]${b};way["waterway"~"^(river|stream|canal)$"]${b};node["amenity"]${b};node["shop"]${b};node["leisure"~"^(amusement_arcade|fitness_centre)$"]${b};node["railway"="subway_entrance"]${b};node["highway"="crossing"]${b};node["natural"="tree"]${b};);out geom qt;`;
+  for(const u of ['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter']){
+    try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),22000),r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ac.signal});clearTimeout(tm);
+      if(!r.ok)continue;const js=await r.json();if(js.elements)return compact(js,bb)}catch(e){}}
+  return null;
+}
+function fakeOsm(seed){ // when the map cannot be fetched: a plausible block of avenues, alleys and lots
+  let s=seed>>>0||7;const rs=()=>((s=Math.imul(s^s>>>15,2246822507)^Math.imul(s^s>>>13,3266489909),s^=s>>>16)>>>0)/4294967296,c={b:[],r:[],a:[],l:[],p:[],c:[],t:[],e:[],fake:1};
+  const ay=OH*(.4+rs()*.2),axx=OW*(.35+rs()*.3);c.r.push(['primary',8,0,'큰길',[-10,ay,OW+10,ay]],['secondary',6,0,'가로수길',[axx,-10,axx,OH+10]]);
+  for(let x=12;x<OW;x+=20)c.r.push(['residential',2.4,0,'',[x+rs()*5,0,x+rs()*5,OH]]);for(let y=10;y<OH;y+=18)c.r.push(['residential',2.4,0,'',[0,y+rs()*4,OW,y+rs()*4]]);
+  for(let y=3;y<OH-7;y+=8)for(let x=3;x<OW-8;x+=9){if(rs()<.14)continue;const w=4+rs()*4,d=4+rs()*3;c.b.push([Math.floor(2+rs()*4),rs()<.15?'apt':'',[x,y,x+w,y,x+w,y+d,x,y+d,x,y]])}
+  const px=OW*(.55+rs()*.2),py=OH*(.6+rs()*.1);c.a.push(['g',[px,py,px+26,py,px+26,py+20,px,py+20]]);return c;
+}
+function osmRaster(c){
+  const g=new Array(OW*OH).fill('p'),bid=new Int32Array(OW*OH),B=[],set=(i,j,v)=>{g[j*OW+i]=v},inb=(i,j)=>i>=0&&j>=0&&i<OW&&j<OH;
+  const poly=(pts,fn)=>{let y0=1e9,y1=-1e9;for(let k=1;k<pts.length;k+=2){y0=Math.min(y0,pts[k]);y1=Math.max(y1,pts[k])}
+    for(let j=Math.max(0,Math.floor(y0));j<=Math.min(OH-1,Math.ceil(y1));j++){const y=j+.5,xs=[];for(let k=0,n=pts.length;k<n;k+=2){const xa=pts[k],ya=pts[k+1],xb=pts[(k+2)%n],yb=pts[(k+3)%n];if((ya>y)!==(yb>y))xs.push(xa+(y-ya)/(yb-ya)*(xb-xa))}
+      xs.sort((a,b)=>a-b);for(let q=0;q+1<xs.length;q+=2)for(let i=Math.max(0,Math.ceil(xs[q]-.5));i<=Math.min(OW-1,Math.floor(xs[q+1]-.5));i++)fn(i,j)}};
+  const stamp=(pts,w,fn)=>{const r=Math.max(w/2,.5);for(let k=0;k+3<pts.length;k+=2){const ax=pts[k],ay=pts[k+1],vx=pts[k+2]-ax,vy=pts[k+3]-ay,L=vx*vx+vy*vy||1;
+    for(let j=Math.max(0,Math.floor(Math.min(ay,ay+vy)-r));j<=Math.min(OH-1,Math.floor(Math.max(ay,ay+vy)+r));j++)for(let i=Math.max(0,Math.floor(Math.min(ax,ax+vx)-r));i<=Math.min(OW-1,Math.floor(Math.max(ax,ax+vx)+r));i++){const px=i+.5-ax,py=j+.5-ay,t=clamp((px*vx+py*vy)/L,0,1);if(Math.hypot(px-vx*t,py-vy*t)<=r)fn(i,j)}}};
+  for(const [t,f] of c.a)poly(f,(i,j)=>set(i,j,t));
+  for(const [w,f] of c.l)stamp(f,w,(i,j)=>set(i,j,'w'));
+  const cars=[];
+  for(const r of c.r){const w=r[1];
+    if(['footway','path','steps','cycleway','pedestrian'].includes(r[0])){stamp(r[4],w,(i,j)=>{const q=g[j*OW+i];if(q==='g')set(i,j,'d');else if(q==='w')set(i,j,'k')});continue}
+    if(w*MPT<10)stamp(r[4],Math.max(1.3,w),(i,j)=>set(i,j,'a'));else cars.push(r)}
+  for(const r of cars)stamp(r[4],r[1],(i,j)=>set(i,j,'r'));
+  // join pieces of the same road end to end, then lay lanes and crossings along them
+  const big=cars.map(r=>({name:r[3],w:r[1],one:r[2],p:r[4].slice()}));
+  for(let again=true;again;){again=false;scan:for(let a=0;a<big.length;a++)for(let b=0;b<big.length;b++){if(a===b)continue;const A=big[a],Bq=big[b],n=A.p.length;
+    if(A.name&&A.name===Bq.name&&A.one===Bq.one&&Math.abs(A.p[n-2]-Bq.p[0])<.25&&Math.abs(A.p[n-1]-Bq.p[1])<.25){A.p.push(...Bq.p.slice(2));big.splice(b,1);again=true;break scan}}}
+  const lanes=[],lamps=[],marks=[],near=p=>p[0]>-10&&p[1]>-10&&p[0]<OW+10&&p[1]<OH+10;
+  const crossAt=(x,y,dx,dy,w)=>{if(!inb(Math.floor(x),Math.floor(y))||marks.some(m=>Math.hypot(m[0]-x,m[1]-y)<10))return;marks.push([x,y]);const t=Math.abs(dx)>Math.abs(dy)?'x':'y';
+    for(let a=-1.3;a<=1.3;a+=.45)for(let b=-(w/2+1.5);b<=w/2+1.5;b+=.45){const i=Math.floor(x+dx*a-dy*b),j=Math.floor(y+dy*a+dx*b);if(inb(i,j)&&g[j*OW+i]==='r')set(i,j,t)}
+    lamps.push([Math.floor(x-dy*(w/2+1.2)),Math.floor(y+dx*(w/2+1.2))])};
+  for(const [x,y] of c.c){let best=3,hit=null;for(const b of big)for(let k=0;k+3<b.p.length;k+=2){const ax=b.p[k],ay=b.p[k+1],vx=b.p[k+2]-ax,vy=b.p[k+3]-ay,L=vx*vx+vy*vy||1,t=clamp(((x-ax)*vx+(y-ay)*vy)/L,0,1),d=Math.hypot(x-ax-vx*t,y-ay-vy*t);if(d<best){best=d;const l=Math.sqrt(L);hit=[ax+vx*t,ay+vy*t,vx/l,vy/l,b.w]}}if(hit)crossAt(...hit)}
+  for(const b of big){const Pn=[];for(let k=0;k<b.p.length;k+=2){if(k){const [qx,qy]=Pn[Pn.length-1],n=Math.ceil(Math.hypot(b.p[k]-qx,b.p[k+1]-qy)/10);for(let m=1;m<n;m++)Pn.push([qx+(b.p[k]-qx)*m/n,qy+(b.p[k+1]-qy)*m/n])}Pn.push([b.p[k],b.p[k+1]])}
+    let s=0,next=14;for(let k=0;k+1<Pn.length;k++){const dx=Pn[k+1][0]-Pn[k][0],dy=Pn[k+1][1]-Pn[k][1],l=Math.hypot(dx,dy)||1;while(next<s+l){const t=(next-s)/l;crossAt(Pn[k][0]+dx*t,Pn[k][1]+dy*t,dx/l,dy/l,b.w);next+=26}s+=l}
+    const a=Pn.findIndex(near);if(a<0)continue;let z=Pn.length-1;while(z>a&&!near(Pn[z]))z--;const Q=Pn.slice(Math.max(0,a-1),Math.min(Pn.length,z+2));if(Q.length<2)continue;
+    const off=(pts,o)=>pts.map((p,i)=>{const q=pts[Math.max(0,i-1)],r=pts[Math.min(pts.length-1,i+1)],dx=r[0]-q[0],dy=r[1]-q[1],l=Math.hypot(dx,dy)||1;return [p[0]+dy/l*o,p[1]-dx/l*o]});
+    if(b.one){if(b.w>=5){lanes.push(off(Q,b.w/4),off(Q,-b.w/4))}else lanes.push(Q)}else{lanes.push(off(Q,b.w/4),off(Q.slice().reverse(),b.w/4))}}
+  // buildings
+  for(const [lv,kind,f] of c.b){const tiles=[];poly(f,(i,j)=>{const q=g[j*OW+i];if(!bid[j*OW+i]&&q!=='r'&&q!=='a'&&q!=='w'&&q!=='x'&&q!=='y'){bid[j*OW+i]=B.length+1;tiles.push([i,j])}});
+    let fl=lv||(kind==='apt'?12:kind==='office'?6:kind==='house'?2:tiles.length>160?6:tiles.length>40?4:tiles.length>10?3:2),sx=0,sy=0;for(const [i,j] of tiles){sx+=i+.5;sy+=j+.5}
+    B.push({tiles,fl:clamp(Math.round(fl),1,7),kind,pois:[],cx:sx/(tiles.length||1),cy:sy/(tiles.length||1)})}
+  // shops go to the building they sit in, or the nearest one
+  const bench=[],count={};
+  for(const p of c.p){if(p[2]==='bench'){bench.push([Math.floor(p[0]),Math.floor(p[1])]);continue}const i=Math.floor(p[0]),j=Math.floor(p[1]);let b=inb(i,j)?bid[j*OW+i]:0;
+    for(let r=1;!b&&r<=3;r++)for(let dj=-r;dj<=r&&!b;dj++)for(let di=-r;di<=r&&!b;di++)if(inb(i+di,j+dj))b=bid[(j+dj)*OW+i+di];
+    if(b&&(count[p[2]]=(count[p[2]]||0)+1)<=8)B[b-1].pois.push(p)}
+  let shops=B.filter(b=>b.pois.length);shops.slice(42).forEach(b=>{b.pois=[]});
+  const spare=B.filter(b=>!b.pois.length&&b.tiles.length>=6&&b.tiles.length<400);   // every neighbourhood needs somewhere to eat
+  ['conv','cafe','meal','fast','karaoke'].forEach((k,n)=>{if(!count[k]&&spare.length){const b=spare[Math.floor(hash(n,spare.length,5)*spare.length)];if(!b.pois.length)b.pois.push([b.cx,b.cy,k,''])}});
+  const trees=[];for(const [x,y] of c.t){const i=Math.floor(x),j=Math.floor(y);if(inb(i,j))trees.push([i,j])}
+  for(let j=1;j<OH-1;j++)for(let i=1;i<OW-1;i++)if(g[j*OW+i]==='g'&&!bid[j*OW+i]&&hash(i,j,31)<.075)trees.push([i,j]);
+  const ent=c.e.map(([x,y,ref])=>[Math.floor(x),Math.floor(y),ref]).filter(e=>inb(e[0],e[1]));
+  return {g,bid,B,trees:trees.slice(0,220),ent,bench,lanes:lanes.slice(0,16),lamps:lamps.slice(0,16)};
+}
+const CAT_ACT={cafe:ACT.cafe,conv:ACT.conv,bakery:ACT.bakery,karaoke:ACT.karaoke,flower:ACT.flower,ice:ACT.gelato,arcade:ACT.arcade,
+  meal:[A('한 끼 식사',30,{h:72,e:4},{cost:9000,say:['잘 먹겠습니다','여기 맛집이네']})],fast:[A('간단히 먹기',15,{h:42,f:4},{cost:6500,say:['냠냠','빨리 나온다']})],
+  bar:[A('한잔하기',45,{f:38,s:10,e:-8},{cost:12000,open:[17,24],say:['짠!','캬']})],gym:[A('운동하기',40,{f:14,e:-14,c:-16},{cost:5000,say:['하나 둘, 하나 둘']})],
+  shop:[A('구경하기',15,{f:14},{say:['이거 예쁘다','살까 말까']})],book:[A('책 구경하기',25,{f:22},{say:['이 책 재밌겠다']})],cinema:[A('영화 보기',120,{f:80,e:-4},{cost:14000,say:['팝콘 냠냠'],fast:1})]};
+function osmZone(meta,c){
+  const R=osmRaster(c),AWC=['red','blue','green','yellow','pink','orange','teal','purple','navy','brown'],STY=['brick','beige','white','grey','pink','mint','yellow','navy','brick','beige'],SGN=['#d8454a','#3f78c4','#3f9a62','#8a5a3c','#1f9294','#8562b5','#33416f','#ee8038'];
+  const open_=(i,j)=>i>=0&&j>=0&&i<OW&&j<OH&&!R.bid[j*OW+i]&&'padgxybk'.includes(R.g[j*OW+i]);
+  // signs of real-map zones live in their own part of the atlas, wiped each time
+  for(const k in TILE)if(k[0]==='O')delete TILE[k]; osmSign=true; ox=0; oy=AH/2; orow=0;
+  const z=district({name:meta.name,sub:meta.sub,W:OW,H:OH,lat:meta.lat,lon:meta.lon,make(k){
+    for(let n=0;n<OW*OH;n++)k.g[n]=R.g[n];
+    R.B.forEach((b,n)=>{ if(!b.tiles.length)return; const h=hash(n,b.tiles.length,3),st=b.kind==='apt'?(h<.5?'white':'beige'):b.kind==='office'||b.fl>7?(h<.6?'glass':'grey'):STY[Math.floor(h*STY.length)];
+      let door=null,spot=null,face=0,best=1e9; const p0=b.pois[0];
+      if(p0)for(const [i,j] of b.tiles)for(const [sd,di,dj] of [['s',0,-1],['e',1,0],['n',0,1],['w',-1,0]])if(open_(i+di,j+dj)){const d=Math.hypot(i+.5-p0[0],j+.5-p0[1])+(R.g[(j+dj)*OW+i+di]==='g'?3:0);if(d<best){best=d;door=[i,j,sd];spot=[i+di,j+dj];face=Math.atan2(-di,dj)}}
+      k.mass(b.tiles,{fl:b.fl,st,roof:h<.4?'G':h<.75?'C':'D',shop:door?AWC[n%10]:null,door,sign:door&&p0[3]?[p0[3].slice(0,10),SGN[n%8]]:null,seed:n});
+      if(door){const acts=[];for(const p of b.pois.slice(0,2))for(const a of CAT_ACT[p[2]]||[])if(acts.length<4&&!acts.includes(a))acts.push(a);
+        const e={s:[.5,0],e:[1,.5],n:[.5,1],w:[0,.5]}[door[2]];k.obj(p0[3]||CAT_NAME[p0[2]],door[0]+e[0],door[1]+e[1],Math.min(b.fl*1.5,3)+.55,spot,acts,{inside:1,face})}});
+    for(const [i,j] of R.trees)if(open_(i,j)&&!k.blk[j*OW+i]&&R.g[j*OW+i]!=='a')k.tree(i,j,['leaf','leafY','leafP','pine','leaf'][Math.floor(hash(i,j,9)*5)],1+hash(i,j,4)*.25);
+    for(const [i,j] of R.bench)if(open_(i,j)&&open_(i+1,j)&&open_(i,j-1)&&!k.blk[j*OW+i]&&!k.blk[j*OW+i+1])k.bench(i,j,'x');
+    for(const [i,j] of R.lamps)if(open_(i,j))k.lamp(i,j);
+    for(const L of R.lanes)k.lane(L);
+    const post=(i,j,label)=>{const t=sign(label,'#33416f'),sw=(t[2]-t[0])/16*.7;k.Pp.box(i+.44,j+.44,0,i+.56,j+.56,2.6,sol('#4a5266'));k.Pp.box(i+.5-sw/2,j+.46,2.6,i+.5+sw/2,j+.54,3.3,sol('#33416f'),{s:t,n:t});k.obj(label,i+.5,j+.5,3.5,[i,j],[],{station:1})};
+    let spawn=null;for(let r=0;r<50&&!spawn;r++)for(let dj=-r;dj<=r&&!spawn;dj++)for(let di=-r;di<=r&&!spawn;di++){const i=(OW>>1)+di,j=(OH>>1)+dj;if(open_(i,j)&&!k.blk[j*OW+i]&&R.g[j*OW+i]!=='g')spawn=[i,j]}
+    spawn=spawn||[OW>>1,OH>>1];
+    const ents=R.ent.filter(e=>open_(e[0],e[1])&&!k.blk[e[1]*OW+e[0]]).slice(0,6);for(const [i,j,ref] of ents)post(i,j,`${meta.station||'지하철'}${ref?' '+ref+'번 출구':' 입구'}`);
+    if(meta.station&&!ents.length){const [i,j]=spawn;post(open_(i+1,j)?i+1:i,j,meta.station+' 입구')}
+    return {spawn,station:spawn,fake:!!c.fake};
+  }});
+  osmSign=false; z.id=meta.id; z.meta={name:meta.plain,lat:meta.lat,lon:meta.lon,station:!!meta.station}; return z;
+}
+const guAt=(lat,lon)=>{const q=window.SEOUL.gu.find(([,,rings])=>rings.some(r=>pnpoly(r,lon,lat)));return q?q[0]:''};
+function freeZone(z){for(const b of [z.G,z.Pp,...z.blds.map(b=>b.b)])if(b.buf)gl.deleteBuffer(b.buf)}
+async function osmLoad(id,d){
+  let c=null;const key='town-osm:'+id;try{c=JSON.parse(localStorage.getItem(key))}catch(e){}
+  if(!c){c=await osmFetch(d.lat,d.lon);if(c&&c.b.length+c.r.length>3)try{let ix=JSON.parse(localStorage.getItem('town-osm-ix')||'[]').filter(k=>k!==key);ix.push(key);while(ix.length>5)localStorage.removeItem(ix.shift());localStorage.setItem(key,JSON.stringify(c));localStorage.setItem('town-osm-ix',JSON.stringify(ix))}catch(e){}}
+  if(!c||c.b.length+c.r.length<=3)c=fakeOsm(Math.round(d.lat*1e4)*31+Math.round(d.lon*1e4));
+  for(const k in ZONES)if(k.startsWith('osm:')&&k!==Z?.id){freeZone(ZONES[k]);delete ZONES[k]}
+  const wh=[W,H];ZONES[id]=osmZone({id,name:d.name+(d.station?'역':''),plain:d.name,sub:guAt(d.lat,d.lon)||'서울',lat:d.lat,lon:d.lon,station:d.station?d.name+'역':''},c);[W,H]=wh;
+}
+async function probe(arg){ // ?probe=lat,lon prints what the real map turns into, without any 3D
+  const [lat,lon]=arg.split(',').map(Number),pre=el('pre',{style:'position:fixed;inset:0;overflow:auto;background:#fff;color:#000;font:9px/9px monospace;margin:0;z-index:99;white-space:pre;user-select:text'});document.body.append(pre);pre.textContent='loading';
+  const c=await osmFetch(lat,lon);if(!c){pre.textContent='FETCH FAILED';return}const R=osmRaster(c);
+  let s=`buildings=${c.b.length} roads=${c.r.length} areas=${c.a.length} pois=${c.p.length} crossings=${c.c.length} trees=${c.t.length} entrances=${c.e.length} lanes=${R.lanes.length} shops=${R.B.filter(b=>b.pois.length).length} bytes=${JSON.stringify(c).length}\npois: ${c.p.slice(0,30).map(p=>p[2]+':'+p[3]).join(', ')}\nroads: ${[...new Set(c.r.map(r=>r[0]+':'+r[3]))].slice(0,20).join(', ')}\n`;
+  for(let j=OH-1;j>=0;j-=2){for(let i=0;i<OW;i+=2)s+=R.bid[j*OW+i]?(R.B[R.bid[j*OW+i]-1].pois.length?'@':'#'):({p:'.',r:'=',a:'-',g:',',w:'~',x:'+',y:'+',d:':',b:'b',k:'k'}[R.g[j*OW+i]]||'?');s+='\n'}
+  pre.textContent=s;
 }
 
 const L7='#747f00', L3='#ef7c1c';
@@ -388,10 +552,10 @@ let save={}; try{save=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 let who=WHO[save.who]?save.who:'c', money=save.money??30000, clock=save.clock??(8*60), speed=1, auto=save.auto??true, rel=save.rel||{};
 let Z=null, me=null, people=[];
 const cam={yaw:PI/4,yawTo:PI/4,hh:save.hh||7.5,x:0,y:0,px:0,py:0};
-function keep(){ try{localStorage.setItem(KEY,JSON.stringify({who,money,clock,auto,rel,hh:cam.hh,zone:Z.id,x:me.x,y:me.y,n:me.n}))}catch(e){} }
+function keep(){ try{localStorage.setItem(KEY,JSON.stringify({who,money,clock,auto,rel,hh:cam.hh,zone:Z.id,zmeta:Z.meta,x:me.x,y:me.y,n:me.n}))}catch(e){} }
 
 function enter(id,at){
-  Z=ZONES[id]||(ZONES[id]=Object.assign(district(DEFS[id]),{id}));
+  Z=ZONES[id]||(ZONES[id]=Object.assign(district(DEFS[id]),{id})); W=Z.W; H=Z.H; at=at||Z.station||Z.spawn;
   if(!Z.npcs.length){const free=[];for(let n=0;n<W*H;n++)if(Z.walk[n]&&Z.g[n]==='p')free.push(n);
     const spawn=p=>{const n=rnd(free);p.x=n%W+.5;p.y=(n/W|0)+.5;Z.npcs.push(p)};
     for(let k=0;k<7;k++)spawn(stranger()); Z.friends={};for(const w in WHO){const p=person(w,lookOf(w),{name:WHO[w],friend:1});Z.friends[w]=p;spawn(p)}}
@@ -399,7 +563,6 @@ function enter(id,at){
   me.act=null;me.queue=[];me.path=[];me.hidden=false;me.pose=null;me.z=0;[me.x,me.y]=[at[0]+.5,at[1]+.5];
   people=[me,...Z.npcs.filter(p=>p.w!==who||!p.friend)];
   cam.x=me.x;cam.y=me.y;cam.px=cam.py=0;
-  $('place').replaceChildren(el('div',{className:'card',textContent:`${Z.name} · ${Z.sub}`}));
   drawTags(true);
 }
 
@@ -421,18 +584,20 @@ function nearWalk(i,j){ if(Z.walk[j*W+i])return [i,j]; for(let r=1;r<5;r++)for(l
 // ---------- traffic: one signal cycle for the whole crossing ----------
 let sig=0; // 0-10 east-west cars go, 12-22 north-south cars go
 const carsGo=ax=>ax===0?sig<10:sig>=12&&sig<22;
-const mayCross=t=>t==='x'?sig>=12.6&&sig<19:sig>=.6&&sig<7;   // x lies across the east-west road
+const mayCross=t=>Z.free||(t==='x'?sig>=12.6&&sig<19:sig>=.6&&sig<7);   // x lies across the east-west road
 const CARS=[['#f1efe6',3.4,1.5,1.25],['#c9ccd4',3.4,1.5,1.25],['#34343e',3.4,1.5,1.25],['#3f6bb8',3.2,1.5,1.3],['#e89a3c',3.4,1.5,1.25,'taxi'],['#e89a3c',3.4,1.5,1.25,'taxi'],['#3f6fc8',7.2,1.8,2.3,'bus'],['#4c9a55',6.2,1.8,2.2,'bus'],['#d8454a',1.5,.6,1.1,'bike']];
+const laneAt=(L,s)=>{const n=L.pts.length;let i=1;while(i<n-1&&L.len[i]<s)i++;const a=L.pts[i-1],b=L.pts[i],d=L.len[i]-L.len[i-1]||1,t=(s-L.len[i-1])/d;return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,(b[0]-a[0])/d,(b[1]-a[1])/d]};
 function traffic(dt){
   sig=(sig+dt)%24;
-  for(const L of Z.lanes){L.t=(L.t||Math.random()*5)-dt;const len=L.ax?H:W;
-    if(L.t<=0){L.t=3+Math.random()*7;const k=rnd(CARS),p=L.dir>0?-4:len+4;if(!Z.cars.some(c=>c.L===L&&Math.abs(c.p-p)<10))Z.cars.push({L,p,col:k[0],len:k[1],wid:k[2],h:k[3],kind:k[4],v:0})}}
-  for(const c of Z.cars){const L=c.L,front=c.p+L.dir*c.len/2;let go=true;
-    if(!carsGo(L.ax)&&(L.stop-front)*L.dir>-.2&&(L.stop-front)*L.dir<1.2)go=false;
-    for(const o of Z.cars)if(o!==c&&o.L===L){const gap=(o.p-c.p)*L.dir-(o.len+c.len)/2;if(gap>-1&&gap<1.4)go=false}
-    for(const p of people){if(p.hidden)continue;const a=L.ax?p.y:p.x,b=L.ax?p.x:p.y,d=(a-front)*L.dir;if(Math.abs(b-L.c)<1.3&&d>-.3&&d<2.6)go=false}
-    c.v+=((go?7.5:0)-c.v)*Math.min(1,dt*4);c.p+=L.dir*c.v*dt}
-  Z.cars=Z.cars.filter(c=>c.p>-9&&c.p<(c.L.ax?H:W)+9);
+  for(const L of Z.lanes){L.t=(L.t??Math.random()*6)-dt;
+    if(L.t<=0){L.t=3+Math.random()*8+(Z.free?5:0);const k=rnd(CARS);if(Z.cars.length<26&&!Z.cars.some(c=>c.L===L&&c.s<12))Z.cars.push({L,s:0,x:-99,y:-99,dx:1,dy:0,col:k[0],len:k[1],wid:k[2],h:k[3],kind:k[4],v:0})}}
+  for(const c of Z.cars){const L=c.L,fs=c.s+c.len/2;let go=true;
+    if(L.stop!=null&&!carsGo(L.ax)&&L.stop-fs>-.2&&L.stop-fs<1.2)go=false;
+    for(const o of Z.cars)if(o!==c&&o.L===L){const gap=o.s-c.s-(o.len+c.len)/2;if(gap>-1&&gap<1.4)go=false}
+    [c.x,c.y,c.dx,c.dy]=laneAt(L,c.s);const fx=c.x+c.dx*c.len/2,fy=c.y+c.dy*c.len/2;
+    for(const p of people){if(p.hidden)continue;const ux=p.x-fx,uy=p.y-fy,al=ux*c.dx+uy*c.dy,la=Math.abs(ux*c.dy-uy*c.dx);if(la<1.3&&al>-.3&&al<2.6)go=false}
+    c.v+=((go?(Z.free?5.5:7.5):0)-c.v)*Math.min(1,dt*4);c.s+=c.v*dt}
+  Z.cars=Z.cars.filter(c=>c.s<c.L.total+4);
 }
 
 // ---------- doing things ----------
@@ -452,7 +617,7 @@ function arrive(p){
     if(p.me){rel[o.name]=(rel[o.name]||0)+1} }
   else if(!openOf(o,d)){if(p.me)toast(`${o.name}: 지금은 문을 닫았어요`);return finish(p,true)}
   if(p.me&&d.cost){if(money<d.cost){toast('돈이 모자라요');return finish(p,true)}money-=d.cost}
-  if(d.go)return travel(d.go);
+  if(d.fn==='map'){finish(p);if(p.me)openMap();return}
   if(d.fn==='wardrobe'){keep();location.href='../'+{a:'glasses',b:'puffer',c:'bob'}[who]+'/';return}
   if(d.fn==='change'){const L=closetLooks(p.w);p.look=((p.look??0)+1)%L.length;p.s=dressed(p.w,L[p.look][1]);p.fit=null;if(p.me)toast(`${L[p.look][0]} 코디로 갈아입었어요`)}
   c.phase='do';c.total=c.left;p.pose=d.pose||null;p.face=d.face||(d.pose==='sleep'?'happy':'');p.fit=null;p.hidden=!!(o.inside||d.hide);
@@ -501,29 +666,92 @@ function step(p,dt,gm){
     if(!p.path.length&&c&&c.phase==='go')arrive(p)}
   else{p.moving=false; if(c&&c.phase==='go')arrive(p)}
 }
-function travel(to){
-  const from=Z; $('ride').replaceChildren(el('b',{textContent:`${DEFS[to].name}으로 가는 중`}),el('div',{className:'line'},...from.ride.flatMap((s,i)=>[...(i?[el('span',{textContent:'→'})]:[]),el('span',{className:'st',textContent:s})])),el('div',{textContent:'덜컹덜컹…'}));
-  $('ride').hidden=false; me.act=null; clock+=25; for(const k in NEED)me.n[k]=clamp(me.n[k]-NEED[k][1]*25,0,100);
-  setTimeout(()=>{enter(to,DEFS[to].station||ZONES[to]?.station||[25,20]);const st=Z.station;[me.x,me.y]=[st[0]+.5,st[1]+.5];cam.x=me.x;cam.y=me.y;$('ride').hidden=true;toast(`${Z.name}에 도착했어요`);keep()},1700);
+// ---------- the whole city: 25 districts, the Han, mountains, subway lines. One unit is 300 m ----------
+const SE=window.SEOUL, LON0=126.76, LAT0=37.41, KX=88.3/.3, KY=111/.3;
+const toMap=(lat,lon)=>[(lon-LON0)*KX,(lat-LAT0)*KY], fromMap=(x,y)=>({lat:LAT0+y/KY,lon:LON0+x/KX});
+const MAPV={B:null,gu:null,cell:null,x:60,y:55,hh:50,yaw:PI/4,yawTo:PI/4,MW:0,MH:0};
+const PEAKS=[['북한산',37.6587,126.9779,7,5],['도봉산',37.6989,127.0155,4,4],['수락산',37.699,127.0817,3.4,3.4],['불암산',37.6645,127.097,2.4,2.8],['관악산',37.4452,126.964,5.5,4.2],['남산',37.5512,126.9882,2.4,2.2],['인왕산',37.5846,126.9585,1.9,2.2],['북악산',37.593,126.9737,1.9,2.3],['아차산',37.572,127.1034,2.1,2],['우면산',37.469,127.008,2.3,1.8],['대모산',37.475,127.079,2.1,1.8],['안산',37.576,126.946,1.5,1.7]];
+const SIGHTS=[['N서울타워',37.5512,126.9882],['롯데월드타워',37.5126,127.1026],['63빌딩',37.5198,126.9403],['경복궁',37.5796,126.977],['국회의사당',37.5319,126.9141]];
+function buildMap(){
+  const MW=MAPV.MW=Math.ceil((127.19-LON0)*KX),MH=MAPV.MH=Math.ceil((37.72-LAT0)*KY),B=Batch(),cell=MAPV.cell=new Int8Array(MW*MH).fill(-1),hgt=new Float32Array(MW*MH).fill(-9);
+  const conv=r=>{const o=[];for(let k=0;k<r.length;k+=2)o.push(...toMap(r[k+1],r[k]));return o};
+  const G=MAPV.gu=SE.gu.map(([n,s,rings])=>{const R=rings.map(conv);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const r of R)for(let k=0;k<r.length;k+=2){x0=Math.min(x0,r[k]);x1=Math.max(x1,r[k]);y0=Math.min(y0,r[k+1]);y1=Math.max(y1,r[k+1])}return{n,s,R,x0,x1,y0,y1,cx:0,cy:0,m:0}});
+  const rv=SE.river.map(conv),rd=(x,y)=>{let b=1e9;for(const r of rv)for(let k=0;k+3<r.length;k+=2){const ax=r[k],ay=r[k+1],vx=r[k+2]-ax,vy=r[k+3]-ay,L=vx*vx+vy*vy||1,t=clamp(((x-ax)*vx+(y-ay)*vy)/L,0,1);b=Math.min(b,Math.hypot(x-ax-vx*t,y-ay-vy*t))}return b};
+  const PAL=['#f6c9a8','#f3dc9c','#cfe3a2','#a9d6c4','#b9d3ee','#d2c3ea','#f0bcd0','#e9d2b0'];
+  for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const x=i+.5,y=j+.5,n=j*MW+i;for(let k=0;k<G.length;k++){const q=G[k];if(x<q.x0||x>q.x1||y<q.y0||y>q.y1)continue;if(q.R.some(r=>pnpoly(r,x,y))){cell[n]=k;q.cx+=x;q.cy+=y;q.m++;break}}
+    if(cell[n]>=0)hgt[n]=rd(x,y)<1.7?.12:.55+(cell[n]*5%4)*.13}
+  for(const q of G){q.cx/=q.m||1;q.cy/=q.m||1}
+  for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const n=j*MW+i,h=hgt[n];if(cell[n]<0)continue;const wet=h<.2,t=wet?T('water'):sol(PAL[cell[n]*3%8]);
+    B.quad([[i,j,h],[i+1,j,h],[i+1,j+1,h],[i,j+1,h]],t,wet?1:.96+.06*hash(i,j,2));
+    for(const [di,dj,p,q,l] of [[0,-1,[i,j],[i+1,j],.82],[1,0,[i+1,j],[i+1,j+1],.7],[0,1,[i+1,j+1],[i,j+1],.56],[-1,0,[i,j+1],[i,j],.64]]){const o=i+di<0||i+di>=MW||j+dj<0||j+dj>=MH?-9:hgt[(j+dj)*MW+i+di],lo=Math.max(o,-1.4);if(lo<h-.01)B.quad([[...p,lo],[...q,lo],[...q,h],[...p,h]],o<-1?sol('#8d7a5f'):t,l)}}
+  for(const [,la,lo,r,h] of PEAKS){const [x,y]=toMap(la,lo);B.frust(x,y,.55,.55+h*.45,r,r*.62,T('leaf'));B.frust(x,y,.55+h*.45,.55+h*.8,r*.62,r*.3,T('pine'));B.frust(x,y,.55+h*.8,.55+h,r*.3,.05,T('pine'))}
+  { const at=n=>toMap(SIGHTS[n][1],SIGHTS[n][2]); let [x,y]=at(0); B.box(x-.08,y-.08,2.7,x+.08,y+.08,4.3,sol('#e9eef2'));B.box(x-.22,y-.22,3.7,x+.22,y+.22,3.95,sol('#c9ccd4'));
+    [x,y]=at(1); B.frust(x,y,.6,7,.42,.12,T('w_glass_w')); [x,y]=at(2); B.box(x-.3,y-.22,.6,x+.3,y+.22,3.4,sol('#e8bd3f'));
+    [x,y]=at(3); B.box(x-.7,y-.45,.6,x+.7,y+.45,1.05,sol('#b5654a'));B.frust(x,y,1.05,1.5,.95,.3,sol('#4f6f8a')); [x,y]=at(4); B.box(x-.6,y-.4,.6,x+.6,y+.4,1.2,sol('#ebe8df'));B.frust(x,y,1.2,1.6,.36,.1,sol('#7fb5a0')); }
+  // subway: links as flat ribbons, stations as studs
+  for(const [a,b,l] of SE.ed){const A=toMap(SE.st[a][1],SE.st[a][2]),Bp=toMap(SE.st[b][1],SE.st[b][2]),dx=Bp[0]-A[0],dy=Bp[1]-A[1],L=Math.hypot(dx,dy)||1,nx=-dy/L*.11,ny=dx/L*.11,o=(l%3-1)*.14,ox_=-dy/L*o,oy_=dx/L*o;
+    B.quad([[A[0]-nx+ox_,A[1]-ny+oy_,1.06],[Bp[0]-nx+ox_,Bp[1]-ny+oy_,1.06],[Bp[0]+nx+ox_,Bp[1]+ny+oy_,1.06],[A[0]+nx+ox_,A[1]+ny+oy_,1.06]],sol(SE.ln[l][2],128),1)}
+  for(const s of SE.st){const [x,y]=toMap(s[1],s[2]),r=s[3].length>1?.26:.17;B.box(x-r,y-r,.9,x+r,y+r,1.16,sol('#fffdf4'),{top:sol(s[3].length>1?'#fffdf4':SE.ln[s[3][0]]?.[2]||'#fffdf4')})}
+  MAPV.B=B.done();
+}
+let mode='town';
+function openMap(){ if(!MAPV.B)buildMap(); mode='map'; $('menu').hidden=true; [MAPV.x,MAPV.y]=toMap(Z.lat,Z.lon); MAPV.hh=Math.min(MAPV.hh,36); for(const k of ['needs','queue'])$(k).hidden=true; drawTags(true); buildHud(); }
+function closeMap(){ if(mode!=='map')return; mode='town'; $('menu').hidden=true; for(const k of ['needs','queue'])$(k).hidden=false; drawTags(true); buildHud(); }
+const HAND={내방:'naebang',양재:'yangjae'};
+const kmTo=d=>Math.hypot((Z.lat-d.lat)*111,(Z.lon-d.lon)*88.3);
+function fareTo(d){const k=kmTo(d),sub=d.station&&Z.objs.some(o=>o.station);return sub?{mode:'지하철',cost:1500,min:Math.round(8+k*2.2)}:{mode:'택시',cost:Math.round((4800+k*1000)/100)*100,min:Math.round(4+k*2.5)}}
+function menuMap(d,ev){
+  const m=$('menu'),rect=view.getBoundingClientRect(),f=fareTo(d),here=kmTo(d)<.12;
+  m.replaceChildren(el('h2',{textContent:d.name+(d.station?'역':'')}),el('p',{textContent:d.station?d.lines.map(l=>SE.ln[l][1]).join(' · '):'역이 아닌 곳은 택시로 가요'}),
+    here?el('p',{textContent:'지금 여기에 있어요'}):el('button',{className:'b go',disabled:f.cost>money,onclick(){m.hidden=true;ride(d)}},`${f.mode} 타고 가기`,el('small',{textContent:`${won(f.cost)} · ${f.min}분${f.cost>money?' · 돈 부족':''}`})),
+    el('button',{className:'b',textContent:'닫기',onclick(){m.hidden=true}}));
+  m.hidden=false;const w=m.offsetWidth,h=m.offsetHeight;m.style.left=clamp(ev.clientX-rect.left+8,6,rect.width-w-6)+'px';m.style.top=clamp(ev.clientY-rect.top-h/2,6,rect.height-h-6)+'px';m.querySelector('button')?.focus();
+}
+async function ride(d){ // d: {name,lat,lon,station}
+  const f=fareTo(d); if(money<f.cost){toast('돈이 모자라요');return} money-=f.cost; const from=Z.name; closeMap(); cancelAll();
+  $('ride').replaceChildren(el('b',{textContent:`${d.name}${d.station?'역':''}(으)로 가는 중`}),el('div',{className:'line'},...[from,f.mode,d.name+(d.station?'역':'')].flatMap((s,i)=>[...(i?[el('span',{textContent:'→'})]:[]),el('span',{className:'st',textContent:s})])),el('div',{id:'ride-note',textContent:f.mode==='지하철'?'덜컹덜컹…':'부릉부릉…'}));
+  $('ride').hidden=false; const t0=performance.now(),id=d.station&&HAND[d.name]||`osm:${d.lat.toFixed(4)},${d.lon.toFixed(4)}`;
+  if(!ZONES[id]&&!DEFS[id]){$('ride-note').textContent='실제 지도를 불러오는 중…';await osmLoad(id,d)}
+  await new Promise(r=>setTimeout(r,Math.max(0,1500-(performance.now()-t0))));
+  clock+=f.min; for(const k in NEED)me.n[k]=clamp(me.n[k]-NEED[k][1]*f.min,0,100);
+  enter(id); $('ride').hidden=true; toast(`${Z.name}에 도착했어요${Z.fake?' · 지도를 못 받아서 임시 동네예요':''}`); buildHud(); keep();
+}
+function frameMap(rect,now){
+  const t=now/1000; MAPV.yaw+=(MAPV.yawTo-MAPV.yaw)*.15; setCamera(rect,MAPV.x,MAPV.y,.6,MAPV.hh,MAPV.yaw); if(dirty)upload();
+  gl.useProgram(CHAR); for(let i=0;i<4;i++)gl.enableVertexAttribArray(i); P.begin(RW,RH,VP,REST,[.56,.78,.91,1]);
+  gl.useProgram(WP.pr); gl.disableVertexAttribArray(3); gl.bindTexture(gl.TEXTURE_2D,atlas); gl.uniformMatrix4fv(WP.U.V,false,VP); gl.uniform2f(WP.U.R,RW,RH); gl.uniform1i(WP.U.T,0); gl.uniform3f(WP.U.D,1,1,1); gl.uniform1f(WP.U.N,0);
+  drawBatch(MAPV.B);
+  const [hx,hy]=toMap(Z.lat,Z.lon),z=1.7+sin(t*3)*.14,g_=sol('#58e06a',128);dyn.frust(hx,hy,z,z+.8,.04,.42,g_);dyn.frust(hx,hy,z+.8,z+1.6,.42,.04,g_);drawBatch(dyn.done(true));
+  tagRect=rect; seen=new Set();
+  for(const q of MAPV.gu)tagPut('g'+q.n,'name gu',q.n,q.cx,q.cy,1.3);
+  if(MAPV.hh<34)for(const [n,la,lo] of SIGHTS){const [x,y]=toMap(la,lo);tagPut('L'+n,'name',n,x,y,n==='롯데월드타워'?7.3:n==='N서울타워'?4.6:3.6)}
+  tagPut('here','say','지금 여기',hx,hy,z+1.9);
+  SE.st.forEach((s,i)=>{const k=s[3].length;if(!(MAPV.hh<17||(MAPV.hh<30&&k>1)||k>2||HAND[s[0]]))return;const [x,y]=toMap(s[1],s[2]);tagPut('s'+i,k>1?'st hub':'st',s[0],x,y,1.25,ev=>{ev.stopPropagation();menuMap({name:s[0],lat:s[1],lon:s[2],station:true,lines:s[3]},ev)})});
+  tagEnd();
 }
 
 // ---------- camera ----------
 const EL=33*PI/180; let VP=new Float32Array(16), R3=[1,0,0], U3=[0,0,1], F3=[0,1,0], camA=0, camB=0, hw=1, RW=320, RH=240;
-function setCamera(rect){
-  RH=clamp(Math.round(rect.height/(rect.height>720?2:1.6)),200,460); RW=Math.max(160,Math.round(RH*rect.width/rect.height)); hw=cam.hh*RW/RH;
-  const y=cam.yaw,c=cos(y),s=sin(y),ce=cos(EL),se=sin(EL); R3=[c,s,0]; F3=[-s*ce,c*ce,-se]; U3=[-s*se,c*se,ce];
-  const Tg=[cam.x+cam.px,cam.y+cam.py,.9],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],px=2*hw/RW;
-  camA=Math.round(dot(Tg,R3)/px)*px; camB=Math.round(dot(Tg,U3)/px)*px; const cz=dot(Tg,F3), zr=90;
-  VP.set([R3[0]/hw,U3[0]/cam.hh,F3[0]/zr,0, R3[1]/hw,U3[1]/cam.hh,F3[1]/zr,0, R3[2]/hw,U3[2]/cam.hh,F3[2]/zr,0, -camA/hw,-camB/cam.hh,-cz/zr,1]);
+let HHc=9, YAWc=0;
+function setCamera(rect,tx,ty,tz,hh,yaw){
+  RH=clamp(Math.round(rect.height/(rect.height>720?2:1.6)),200,460); RW=Math.max(160,Math.round(RH*rect.width/rect.height)); hw=hh*RW/RH; HHc=hh; YAWc=yaw;
+  const c=cos(yaw),s=sin(yaw),ce=cos(EL),se=sin(EL); R3=[c,s,0]; F3=[-s*ce,c*ce,-se]; U3=[-s*se,c*se,ce];
+  const Tg=[tx,ty,tz],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],px=2*hw/RW;
+  camA=Math.round(dot(Tg,R3)/px)*px; camB=Math.round(dot(Tg,U3)/px)*px; const cz=dot(Tg,F3), zr=hh>22?260:90;
+  VP.set([R3[0]/hw,U3[0]/hh,F3[0]/zr,0, R3[1]/hw,U3[1]/hh,F3[1]/zr,0, R3[2]/hw,U3[2]/hh,F3[2]/zr,0, -camA/hw,-camB/hh,-cz/zr,1]);
 }
 const project=(x,y,z)=>[VP[0]*x+VP[4]*y+VP[8]*z+VP[12],VP[1]*x+VP[5]*y+VP[9]*z+VP[13],VP[2]*x+VP[6]*y+VP[10]*z+VP[14]];
-function ground(nx,ny){const a=nx*hw+camA,b=ny*cam.hh+camB,t=U3[2]*b/sin(EL);return [R3[0]*a+U3[0]*b+F3[0]*t,R3[1]*a+U3[1]*b+F3[1]*t]}
+function ground(nx,ny){const a=nx*hw+camA,b=ny*HHc+camB,t=U3[2]*b/sin(EL);return [R3[0]*a+U3[0]*b+F3[0]*t,R3[1]*a+U3[1]*b+F3[1]*t]}
 
 // ---------- drawing ----------
 const dyn=Batch(), dynS=Batch();
+function obox(B,cx,cy,dx,dy,a0,a1,b0,b1,z0,z1,t,o={}){ // a box turned to face (dx,dy)
+  const px=-dy,py=dx,Q=(a,b,z)=>[cx+dx*a+px*b,cy+dy*a+py*b,z];
+  [[a0,b0,a1,b0,-px,-py],[a1,b0,a1,b1,dx,dy],[a1,b1,a0,b1,px,py],[a0,b1,a0,b0,-dx,-dy]].forEach(([p,q,r,s,nx,ny])=>B.quad([Q(p,q,z0),Q(r,s,z0),Q(r,s,z1),Q(p,q,z1)],t,.76-.14*ny+.05*nx));
+  B.quad([Q(a0,b0,z1),Q(a1,b0,z1),Q(a1,b1,z1),Q(a0,b1,z1)],o.top||t,1);
+}
 function carMesh(B,c){
-  const L=c.L,hl=c.len/2,hwd=c.wid/2,f=L.dir,body=sol(c.col),gl_=T('glassD');
-  const R_=(a0,a1,b0,b1,z0,z1,t,o)=>{const p0=c.p+Math.min(a0*f,a1*f),p1=c.p+Math.max(a0*f,a1*f);if(L.ax)B.box(L.c+b0,p0,z0,L.c+b1,p1,z1,t,o);else B.box(p0,L.c+b0,z0,p1,L.c+b1,z1,t,o)};
+  const hl=c.len/2,hwd=c.wid/2,body=sol(c.col),gl_=T('glassD'),R_=(a0,a1,b0,b1,z0,z1,t,o)=>obox(B,c.x,c.y,c.dx,c.dy,a0,a1,b0,b1,z0,z1,t,o);
   if(c.kind==='bike'){R_(-.6,.6,-.12,.12,.25,.6,body);R_(-.7,-.2,-.28,.28,.6,1.15,sol('#f1efe6'));R_(.3,.5,-.2,.2,.6,1.0,sol('#34343e'));R_(-.75,-.45,-.1,.1,0,.4,sol('#22242c'));R_(.45,.75,-.1,.1,0,.4,sol('#22242c'));R_(-.1,.25,-.18,.18,.6,1.45,sol('#3f6bb8'));R_(-.05,.2,-.15,.15,1.45,1.75,sol('#f4d35e'));return}
   for(const a of [-hl*.62,hl*.62])for(const b of [-hwd,hwd-.22])R_(a-.3,a+.3,b,b+.22,0,.5,sol('#22242c'));
   if(c.kind==='bus'){R_(-hl,hl,-hwd,hwd,.3,c.h,body,{top:sol('#e9eef2')});R_(-hl+.2,hl-.2,-hwd-.02,hwd+.02,1.15,1.9,gl_);R_(hl-.05,hl+.02,-hwd+.1,hwd-.1,1,1.95,gl_)}
@@ -536,9 +764,10 @@ function sky(h){ // tint, night amount, backdrop by the hour
 }
 function frame(now){
   requestAnimationFrame(frame); const rect=view.getBoundingClientRect(); if(rect.width<2||document.hidden||!Z)return;
+  if(mode==='map'){last=now;return frameMap(rect,now)}
   const dt=Math.min(.1,(now-last)/1000)||0; last=now; simulate(dt);
   let da=cam.yawTo-cam.yaw;cam.yaw+=da*Math.min(1,dt*8); cam.x+=(me.x-cam.x)*Math.min(1,dt*5);cam.y+=(me.y-cam.y)*Math.min(1,dt*5); if(me.moving||me.act){cam.px*=1-Math.min(1,dt*2);cam.py*=1-Math.min(1,dt*2)}
-  setCamera(rect); const S=sky(clock/60%24), t=now/1000;
+  setCamera(rect,cam.x+cam.px,cam.y+cam.py,.9,cam.hh,cam.yaw); const S=sky(clock/60%24), t=now/1000;
   if(dirty)upload();
   gl.useProgram(CHAR); for(let i=0;i<4;i++)gl.enableVertexAttribArray(i);
   P.begin(RW,RH,VP,REST,[...S.bg,1]);
@@ -549,7 +778,7 @@ function frame(now){
   for(const b of Z.blds){let x0=9,x1=-9,y0=9,y1=-9;for(const x of [b.x0,b.x1])for(const y of [b.y0,b.y1])for(const z of [0,b.h]){const q=project(x,y,z);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}
     if(x1<-1.05||x0>1.05||y1<-1.05||y0>1.05)continue; drawBatch(b.b,!me.hidden&&(hides(b,.3)||hides(b,1.5)));}
   // moving things
-  for(const c of Z.cars)if(c.p>.6&&c.p<(c.L.ax?H:W)-.6)carMesh(dyn,c);
+  for(const c of Z.cars)if(c.x>.6&&c.x<W-.6&&c.y>.6&&c.y<H-.6)carMesh(dyn,c);
   for(const [x,y] of Z.lights){const ew=carsGo(0),ns=carsGo(1),amber=!ew&&!ns;dyn.box(x-.17,y-.17,3.0,x+.17,y+.17,3.22,sol(amber?'#f0c850':ew?'#4fd27a':'#e03a3a',128));dyn.box(x-.17,y-.17,2.6,x+.17,y+.17,2.82,sol(amber?'#f0c850':ns?'#4fd27a':'#e03a3a',128))}
   for(const p of people)if(!p.hidden&&p.pose!=='sleep')dynS.quad([[p.x-.42,p.y-.42,.03],[p.x+.42,p.y-.42,.03],[p.x+.42,p.y+.42,.03],[p.x-.42,p.y+.42,.03]],T('shadow'),1);
   if(S.night>.4)for(const [x,y] of Z.lamps)dynS.quad([[x-2.2,y-2.2,.025],[x+2.2,y-2.2,.025],[x+2.2,y+2.2,.025],[x-2.2,y+2.2,.025]],T('pool'),1);
@@ -576,16 +805,20 @@ function simulate(dt){
 }
 
 // ---------- labels over the map ----------
-const tagEls=new Map();
+const tagEls=new Map(); let seen=new Set(), tagRect=null;
+function tagPut(id,cls,text,x,y,z,onclick){
+  const q=project(x,y,z); if(q[0]<-1.05||q[0]>1.05||q[1]<-1.05||q[1]>1.05)return; seen.add(id); let e=tagEls.get(id);
+  if(!e){e=el(onclick?'button':'div',{className:'tag '+cls});if(onclick)e.onclick=onclick;$('tags').append(e);tagEls.set(id,e)} if(e.textContent!==text)e.textContent=text; if(e.className!=='tag '+cls)e.className='tag '+cls;
+  e.style.transform=`translate(${Math.round((q[0]*.5+.5)*tagRect.width)}px,${Math.round((.5-q[1]*.5)*tagRect.height)}px) translate(-50%,-100%)`;
+}
+function tagEnd(){for(const [id,e] of tagEls)if(!seen.has(id)){e.remove();tagEls.delete(id)}}
 function drawTags(reset){
-  const box=$('tags'); if(reset){box.replaceChildren();tagEls.clear()} if(!Z)return; const rect=view.getBoundingClientRect(), seen=new Set();
-  const put=(id,cls,text,x,y,z,onclick)=>{const q=project(x,y,z);if(q[0]<-1.05||q[0]>1.05||q[1]<-1.05||q[1]>1.05)return;seen.add(id);let e=tagEls.get(id);
-    if(!e){e=el(onclick?'button':'div',{className:'tag '+cls});if(onclick)e.onclick=onclick;box.append(e);tagEls.set(id,e)} if(e.textContent!==text)e.textContent=text; e.className='tag '+cls;
-    e.style.transform=`translate(${Math.round((q[0]*.5+.5)*rect.width)}px,${Math.round((.5-q[1]*.5)*rect.height)}px) translate(-50%,-100%)`};
-  Z.objs.forEach((o,i)=>{ if(o.home&&!o.acts.length)return put('o'+i,'name',o.name,o.x,o.y,o.z); put('o'+i,isOpen(o)?'':'shut',o.name,o.x,o.y,o.z,ev=>{ev.stopPropagation();menuFor(o,ev)}) });
-  for(const p of people){ if(p.say&&!(p.hidden&&!p.act))put('s'+p.key,'say',p.say,p.act?.phase==='do'&&p.hidden?p.act.obj.x:p.x,p.act?.phase==='do'&&p.hidden?p.act.obj.y:p.y,p.hidden?p.act.obj.z+.9:p.pose==='sleep'?1.4:2.05*BUILD[p.w][2]+(p.me?.5:0));
-    else if(p.friend&&!p.hidden)put('n'+p.key,'name',p.name+(rel[p.name]?` ♥${rel[p.name]}`:''),p.x,p.y,2.0*BUILD[p.w][2]) }
-  for(const [id,e] of tagEls)if(!seen.has(id)){e.remove();tagEls.delete(id)}
+  if(reset){$('tags').replaceChildren();tagEls.clear()} if(!Z||mode==='map')return; tagRect=view.getBoundingClientRect(); seen=new Set();
+  Z.objs.forEach((o,i)=>{ if(o.home&&!o.acts.length)return tagPut('o'+i,'name',o.name,o.x,o.y,o.z); tagPut('o'+i,isOpen(o)?'':'shut',o.name,o.x,o.y,o.z,ev=>{ev.stopPropagation();menuFor(o,ev)}) });
+  for(const p of people){ const inn=p.hidden&&p.act?.phase==='do';
+    if(p.say&&(!p.hidden||inn))tagPut('s'+p.key,'say',p.say,inn?p.act.obj.x:p.x,inn?p.act.obj.y:p.y,inn?p.act.obj.z+.9:p.pose==='sleep'?1.4:2.05*BUILD[p.w][2]+(p.me?.5:0));
+    else if(p.friend&&!p.hidden)tagPut('n'+p.key,'name',p.name+(rel[p.name]?` ♥${rel[p.name]}`:''),p.x,p.y,2.0*BUILD[p.w][2]) }
+  tagEnd();
 }
 
 // ---------- HUD ----------
@@ -602,20 +835,21 @@ function buildHud(){
   $('needs').replaceChildren(el('div',{className:'card'},...Object.keys(NEED).map(k=>el('div',{className:'need'},el('span',{textContent:NEED[k][0]}),el('div',{className:'bar',id:'bar-'+k},el('i')))),el('div',{id:'mood'})));
   const sp=[[0,'멈춤'],[1,'보통'],[4,'빠르게']].map(([v,n])=>press(el('button',{className:'b',textContent:n,onclick(){speed=v;buildHud()}}),speed===v));
   $('top').replaceChildren(el('div',{className:'card',id:'clock'}),...sp);
-  $('tools').replaceChildren(
-    el('button',{className:'b',textContent:'↺ 돌리기',onclick(){cam.yawTo+=PI/2}}),el('button',{className:'b',textContent:'＋',ariaLabel:'확대',onclick(){zoom(-1.5)}}),el('button',{className:'b',textContent:'－',ariaLabel:'축소',onclick(){zoom(1.5)}}),
-    press(el('button',{className:'b',textContent:'자유의지',onclick(){auto=!auto;toast(auto?'가만히 두면 알아서 움직여요':'시키는 일만 해요');buildHud();keep()}}),auto),
-    el('button',{className:'b',textContent:`${WHO[who]} 바꾸기`,onclick(){const k=Object.keys(WHO);who=k[(k.indexOf(who)+1)%k.length];const at=tileOf(me),n=me.n;me=null;save.n=n;enter(Z.id,at);buildHud();toast(`${WHO[who]}(으)로 바꿨어요`);keep()}}));
+  $('place').replaceChildren(el('div',{className:'card',textContent:mode==='map'?'서울 지도 · 역이나 땅을 눌러 갈 곳을 고르세요':`${Z.name} · ${Z.sub}`}),...(mode==='map'||Z.free?[el('div',{className:'card credit',textContent:Z.fake&&mode!=='map'?'임시로 지어낸 동네':'지도 © OpenStreetMap contributors'})]:[]));
+  $('tools').replaceChildren(...(mode==='map'?[el('button',{className:'b go',textContent:'돌아가기',onclick:closeMap})]:[el('button',{className:'b go',textContent:'서울 지도',onclick:openMap})]),
+    el('button',{className:'b',textContent:'↺ 돌리기',onclick(){turn(PI/2)}}),el('button',{className:'b',textContent:'＋',ariaLabel:'확대',onclick(){zoom(-1.5)}}),el('button',{className:'b',textContent:'－',ariaLabel:'축소',onclick(){zoom(1.5)}}),
+    ...(mode==='map'?[]:[press(el('button',{className:'b',textContent:'자유의지',onclick(){auto=!auto;toast(auto?'가만히 두면 알아서 움직여요':'시키는 일만 해요');buildHud();keep()}}),auto),
+    el('button',{className:'b',textContent:`${WHO[who]} 바꾸기`,onclick(){const k=Object.keys(WHO);who=k[(k.indexOf(who)+1)%k.length];const at=tileOf(me),n=me.n;me=null;save.n=n;enter(Z.id,at);buildHud();toast(`${WHO[who]}(으)로 바꿨어요`);keep()}})]));
   drawHud();
 }
-const zoom=d=>{cam.hh=clamp(cam.hh+d,4.5,20)};
+const zoom=d=>{if(mode==='map')MAPV.hh=clamp(MAPV.hh+d*3,7,62);else cam.hh=clamp(cam.hh+d,4.5,20)}, turn=d=>{if(mode==='map')MAPV.yawTo+=d;else cam.yawTo+=d};
 function menuFor(o,ev){
   const m=$('menu'), rect=view.getBoundingClientRect(), items=[];
-  if(o.station)for(const id in DEFS)if(id!==Z.id)items.push({label:`${DEFS[id].name}으로 지하철 타기`,cost:1500,min:25,d:{},go:id});
+  if(o.station)items.push({label:'서울 지도에서 갈 곳 고르기',min:0,d:{},fn:'map'});
   for(const d of o.acts)items.push(d);
   if(o.key)items.push(TALK);
   m.replaceChildren(el('h2',{textContent:o.name}),...(o.open?[el('p',{textContent:`영업 ${o.open[0]}시 ~ ${o.open[1]}시${isOpen(o)?'':' · 지금은 닫았어요'}`})]:[]),
-    ...items.map(d=>{const shut=!openOf(o,d),poor=(d.cost||0)>money,b=el('button',{className:'b',disabled:shut||poor,onclick(){m.hidden=true;order({obj:o,def:d})}},d.label,el('small',{textContent:[d.cost?won(d.cost):d.pay?`+${won(d.pay)}`:'무료',d.min?(d.min>=60?`${d.min/60}시간`:`${d.min}분`):'',shut?'닫음':poor?'돈 부족':''].filter(Boolean).join(' · ')}));return b}),
+    ...items.map(d=>{const shut=!openOf(o,d),poor=(d.cost||0)>money,b=el('button',{className:'b',disabled:shut||poor,onclick(){m.hidden=true;order({obj:o,def:d})}},d.label,el('small',{textContent:d.fn==='map'?'역까지 걸어가서 타요':[d.cost?won(d.cost):d.pay?`+${won(d.pay)}`:'무료',d.min?(d.min>=60?`${d.min/60}시간`:`${d.min}분`):'',shut?'닫음':poor?'돈 부족':''].filter(Boolean).join(' · ')}));return b}),
     ...(items.length?[]:[el('p',{textContent:o.home?'집이에요. 침대, 옷장, 컴퓨터를 눌러 보세요.':'지금은 할 수 있는 일이 없어요'})]),el('button',{className:'b',textContent:'닫기',onclick(){m.hidden=true}}));
   m.hidden=false; const w=m.offsetWidth,h=m.offsetHeight; m.style.left=clamp(ev.clientX-rect.left+8,6,rect.width-w-6)+'px'; m.style.top=clamp(ev.clientY-rect.top-h/2,6,rect.height-h-6)+'px';
   m.querySelector('button:not([disabled])')?.focus();
@@ -627,28 +861,33 @@ view.onpointerdown=e=>{view.setPointerCapture(e.pointerId);touches.set(e.pointer
 view.onpointermove=e=>{ if(!touches.has(e.pointerId))return; touches.set(e.pointerId,[e.clientX,e.clientY]);
   if(touches.size===2){const [a,b]=[...touches.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom((pinch-d)*.03);pinch=d;drag.moved=true;return}
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y; if(!drag.moved&&Math.hypot(dx,dy)<8)return; drag.moved=true; drag.x=e.clientX; drag.y=e.clientY;
-  const rect=view.getBoundingClientRect(),kx=-dx/rect.width*2*hw,ky=dy/rect.height*2*cam.hh/sin(EL); cam.px+=R3[0]*kx+(-sin(cam.yaw))*ky; cam.py+=R3[1]*kx+cos(cam.yaw)*ky; };
+  const rect=view.getBoundingClientRect(),kx=-dx/rect.width*2*hw,ky=dy/rect.height*2*HHc/sin(EL); const mx=R3[0]*kx-sin(YAWc)*ky,my=R3[1]*kx+cos(YAWc)*ky; if(mode==='map'){MAPV.x=clamp(MAPV.x+mx,0,MAPV.MW);MAPV.y=clamp(MAPV.y+my,0,MAPV.MH)}else{cam.px+=mx;cam.py+=my} };
 view.onpointerup=e=>{ touches.delete(e.pointerId); pinch=0; if(!drag||drag.moved||touches.size){if(!touches.size)drag=null;return} drag=null;
   const rect=view.getBoundingClientRect(),nx=(e.clientX-rect.left)/rect.width*2-1,ny=1-(e.clientY-rect.top)/rect.height*2;
+  if(mode==='map'){const [gx,gy]=ground(nx,ny),i=Math.floor(gx),j=Math.floor(gy),k=i>=0&&j>=0&&i<MAPV.MW&&j<MAPV.MH?MAPV.cell[j*MAPV.MW+i]:-1; if(k<0)return;
+    const d=fromMap(gx,gy);let near=null,nd=1.2;for(const s of SE.st){const q=Math.hypot((s[1]-d.lat)*111,(s[2]-d.lon)*88.3);if(q<nd){nd=q;near=s}}
+    return menuMap({name:near?`${near[0]}역 근처`:`${MAPV.gu[k].n} 어딘가`,lat:d.lat,lon:d.lon},e)}
   for(const p of people){ if(p===me||p.hidden)continue; const q=project(p.x,p.y,.9*BUILD[p.w][2]); if(Math.abs(q[0]-nx)*rect.width/2<22&&Math.abs(q[1]-ny)*rect.height/2<34)return menuFor(p,e) }
   const [gx,gy]=ground(nx,ny),t=nearWalk(clamp(Math.floor(gx),0,W-1),clamp(Math.floor(gy),0,H-1)); if(!t)return;
   cancelAll(); const path=findPath(tileOf(me),t); if(path){me.path=path;me.idle=0}else toast('거기는 갈 수 없어요'); };
 view.onpointercancel=e=>{touches.delete(e.pointerId);drag=null};
 view.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.sign(e.deltaY)*1.2)},{passive:false});
 addEventListener('keydown',e=>{ if(e.target.closest('#menu'))return void(e.key==='Escape'&&($('menu').hidden=true)); const k=e.key.toLowerCase();
-  if(k==='q')cam.yawTo-=PI/2;else if(k==='e')cam.yawTo+=PI/2;else if(k==='+'||k==='=')zoom(-1.5);else if(k==='-')zoom(1.5);else if(k===' '){speed=speed?0:1;buildHud();e.preventDefault()}else if(k==='escape')$('menu').hidden=true;
-  else if(['arrowup','arrowdown','arrowleft','arrowright'].includes(k)){const d={arrowup:[0,1],arrowdown:[0,-1],arrowleft:[-1,0],arrowright:[1,0]}[k],fx=-sin(cam.yawTo),fy=cos(cam.yawTo),rx_=cos(cam.yawTo),ry_=sin(cam.yawTo);
+  if(k==='q')turn(-PI/2);else if(k==='e')turn(PI/2);else if(k==='m')(mode==='map'?closeMap:openMap)();else if(k==='+'||k==='=')zoom(-1.5);else if(k==='-')zoom(1.5);else if(k===' '){speed=speed?0:1;buildHud();e.preventDefault()}else if(k==='escape'){if($('menu').hidden)closeMap();$('menu').hidden=true}
+  else if(mode!=='map'&&['arrowup','arrowdown','arrowleft','arrowright'].includes(k)){const d={arrowup:[0,1],arrowdown:[0,-1],arrowleft:[-1,0],arrowright:[1,0]}[k],fx=-sin(cam.yawTo),fy=cos(cam.yawTo),rx_=cos(cam.yawTo),ry_=sin(cam.yawTo);
     const t=nearWalk(clamp(Math.round(me.x-.5+(rx_*d[0]+fx*d[1])*3),0,W-1),clamp(Math.round(me.y-.5+(ry_*d[0]+fy*d[1])*3),0,H-1));if(t){cancelAll();me.path=findPath(tileOf(me),t)||[]}e.preventDefault()} });
 view.addEventListener('webglcontextlost',e=>e.preventDefault()); view.addEventListener('webglcontextrestored',()=>location.reload());
 addEventListener('pagehide',()=>{if(me)keep()});
 
 // ---------- go ----------
 const fonts=document.fonts?.load?Promise.race([document.fonts.load('12px Galmuri11','가나다'),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}):Promise.resolve();
-fonts.then(()=>{
-  const id=DEFS[save.zone]?save.zone:'naebang'; Z=null;
-  ZONES[id]=Object.assign(district(DEFS[id]),{id});
-  const at=save.x!=null&&ZONES[id].walk[Math.floor(save.y)*W+Math.floor(save.x)]?[Math.floor(save.x),Math.floor(save.y)]:ZONES[id].spawn;
-  enter(id,at); buildHud(); window.__town={get Z(){return Z},get me(){return me},cam,order,set clock(v){clock=v},get clock(){return clock},enter,get people(){return people},ACT};
+fonts.then(async()=>{
+  for(const n in HAND){const q=SE.st.find(q=>q[0]===n);DEFS[HAND[n]].lat=q[1];DEFS[HAND[n]].lon=q[2]}
+  let id=DEFS[save.zone]?save.zone:'naebang'; Z=null;
+  if(String(save.zone).startsWith('osm:')&&save.zmeta){$('ride').replaceChildren(el('b',{textContent:'실제 지도를 불러오는 중…'}));$('ride').hidden=false;try{await osmLoad(save.zone,save.zmeta);id=save.zone}catch(e){}$('ride').hidden=true}
+  const z=ZONES[id]||(ZONES[id]=Object.assign(district(DEFS[id]),{id}));
+  const at=save.zone===id&&save.x!=null&&z.walk[Math.floor(save.y)*z.W+Math.floor(save.x)]?[Math.floor(save.x),Math.floor(save.y)]:z.spawn;
+  enter(id,at); buildHud(); window.__town={get Z(){return Z},get me(){return me},cam,MAPV,order,ride,openMap,closeMap,set clock(v){clock=v},get clock(){return clock},enter,get people(){return people},ACT};
   if(!save.clock)toast('땅을 누르면 걸어가고, 이름표를 누르면 할 일이 떠요');
   requestAnimationFrame(frame);
 });
